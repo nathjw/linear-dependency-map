@@ -2,7 +2,16 @@ const $ = id => document.getElementById(id);
 const ns = "http://www.w3.org/2000/svg";
 const labels = {done: "Done", canceled: "Cancelled", review: "Mapped review", in_progress: "Started",
   startable: "Dependency-clear queued", blocked: "Blocked", attention: "Needs attention", unknown: "Unknown"};
-const colours = {muted: "#888a80", incoming: "#e96161", outgoing: "#8ec66b", chain: "#e4a333", cycle: "#df9bbd"};
+const colours = {muted: "#6e7681", incoming: "#f85149", outgoing: "#58a6ff", chain: "#d29922", cycle: "#db61a2"};
+// A stable ID-based colour does not change when milestones are filtered/reordered.
+export function milestoneColour(id) {
+  if (id == null) return "#8b949e";
+  let hash = 0;
+  for (const char of id) hash = ((hash * 31) + char.codePointAt(0)) >>> 0;
+  hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
+  return `hsl(${(hash >>> 0) % 360} 65% 68%)`;
+}
 const text = (tag, value, className) => {
   const el = document.createElement(tag); el.textContent = value;
   if (className) el.className = className;
@@ -104,7 +113,6 @@ class DependencyMap {
       if (this.layout) {
         this.x += (next.width - this.size.width) / 2; this.y += (next.height - this.size.height) / 2;
         this.transform();
-        if (this.state.pinnedIssueId) this.centre(this.state.pinnedIssueId, false);
       }
       this.size = next;
     }).observe(root);
@@ -112,7 +120,7 @@ class DependencyMap {
   update(state, selectIssue, prompt) {
     this.state = state; this.selectIssue = selectIssue;
     // The shell passes its live state. Retain scalar comparisons separately.
-    const changedPin = this.pin !== state.pinnedIssueId; this.pin = state.pinnedIssueId;
+    this.pin = state.pinnedIssueId;
     const changedQuery = this.query !== state.query; this.query = state.query;
     if (changedQuery) this.matchIndex = 0;
     this.matchIndex = Math.min(this.matchIndex, Math.max(0, state.matchingIds.length - 1));
@@ -131,8 +139,8 @@ class DependencyMap {
         this.root.replaceChildren(text("p", state.snapshot ? "No issues match this scope." : prompt || state.message));
         this.feedback("empty", "");
       } else {
-        this.nodes = state.snapshot.nodes.map(node => ({id: node.id, width: 172,
-          height: badges(node, this.cycleNodes.get(node.id)).length ? 94 : 74}));
+        this.nodes = state.snapshot.nodes.map(node => ({id: node.id, width: 284,
+          height: 122 + (badges(node, this.cycleNodes.get(node.id)).length ? 24 : 0)}));
         const key = JSON.stringify([state.snapshot.selection, this.nodes, state.snapshot.edges.map(e => [e.id, e.source, e.target])]);
         if (key !== this.geometryKey) {
           const scope = JSON.stringify(state.snapshot.selection);
@@ -145,7 +153,6 @@ class DependencyMap {
     }
     this.controls();
     if (changedQuery && state.matchingIds.length) this.centre(state.matchingIds[this.matchIndex]);
-    if (changedPin && this.pin) this.centre(this.pin);
     this.highlight();
     // Keep API loading and layout activity independent: cancellation of one
     // operation must not silently cancel or restart the other.
@@ -194,7 +201,6 @@ class DependencyMap {
         if (!this.keepView) this.fit(true);
         else this.transform();
         if (this.state.query.trim() && this.state.matchingIds.length) this.centre(this.state.matchingIds[this.matchIndex]);
-        if (this.state.pinnedIssueId) this.centre(this.state.pinnedIssueId);
         // Include worker startup, routing, DOM insertion and the first paint
         // opportunity in the end-to-end metric (separate from worker layout).
         const completed = this.generation;
@@ -202,7 +208,7 @@ class DependencyMap {
           if (completed !== this.generation || !this.layout) return;
           const ms = performance.now() - this.started;
           this.root.dataset.readyMs = ms.toFixed(1);
-          this.feedback("ready", `${this.nodes.length} cards / ${this.snapshot.edges.length} edges · Ready in ${(ms / 1000).toFixed(2)}s`);
+          this.feedback("ready", "");
           this.root.dispatchEvent(new CustomEvent("ldm:layout", {detail: {layoutMs: data.result.layoutMs, readyMs: ms, nodes: this.nodes.length, edges: this.snapshot.edges.length}}));
         }));
       };
@@ -234,13 +240,14 @@ class DependencyMap {
     for (const node of this.snapshot.nodes) {
       const position = this.positions.get(node.id), cycle = this.cycleNodes.get(node.id);
       const card = text("button", "", `card ${Object.hasOwn(labels, node.displayStatus) ? node.displayStatus : "unknown"} ${node.scope === "primary" ? "primary" : "context"}`);
+      card.style.setProperty("--milestone", milestoneColour(node.issue?.milestoneId));
       card.type = "button"; card.id = `issue-${node.id}`; card.dataset.issueId = node.id;
       card.style.left = `${position.x - position.width / 2}px`; card.style.top = `${position.y - position.height / 2}px`;
       card.style.width = `${position.width}px`; card.style.height = `${position.height}px`;
       const identifier = node.issue?.identifier || "Unavailable issue", title = node.issue?.title || "Known endpoint cannot be read";
       const status = labels[node.displayStatus] || labels.unknown;
       card.append(text("strong", `${node.displayStatus === "done" ? "✓ " : node.displayStatus === "canceled" ? "× " : ""}${identifier}`),
-        text("span", title, "title"), text("small", node.issue?.state.name || "Status unknown"));
+        text("span", title, "title"), text("small", node.issue?.state.name || "Status unknown", "card-status"));
       const tags = badges(node, cycle);
       if (tags.length) card.append(text("small", tags.join(" · "), "card-badges"));
       card.title = `${identifier} · ${title} · ${status}${tags.length ? ` · ${tags.join(" · ")}` : ""}`;
@@ -263,7 +270,7 @@ class DependencyMap {
         if (!pointerFocus) this.ensureVisible(node.id);
         this.highlight();
       });
-      card.addEventListener("click", () => this.selectIssue(node.id));
+      card.addEventListener("click", event => this.selectIssue(node.id, {focusDetails: event.detail === 0}));
       this.cards.set(node.id, card); canvas.append(card);
     }
     this.searchNotice = text("p", "No issues match your search. Try an identifier or another title.", "search-empty");
@@ -304,11 +311,11 @@ class DependencyMap {
       const kind = incoming ? "incoming" : outgoing ? "outgoing" : chain && this.chainEdges.has(edge.id) ? "chain" : this.cycleEdges.has(edge.id) ? "cycle" : "muted";
       path.dataset.highlight = kind;
       path.setAttribute("marker-end", `url(#arrow-${kind})`);
-      path.classList.toggle("dimmed", Boolean(active && !incoming && !outgoing));
+
     }
     const matches = new Set(this.state.matchingIds), searching = Boolean(this.state.query.trim());
     for (const [id, card] of this.cards) {
-      card.classList.toggle("dimmed", active ? !neighbours.has(id) : searching && !matches.has(id));
+      card.classList.toggle("dimmed", searching && !matches.has(id));
       card.classList.toggle("search-match", searching && matches.has(id));
       card.classList.toggle("chain", chain && this.chainNodes.has(id));
       card.classList.toggle("active", id === active);

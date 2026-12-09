@@ -1,6 +1,7 @@
 package linear
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -9,9 +10,9 @@ import (
 )
 
 const teamsQuery = `query LDMTeams($first: Int!, $after: String) { teams(first: $first, after: $after) { nodes { id key name } ` + pageFields + ` } }`
-const projectsQuery = `query LDMProjects($id: String!, $first: Int!, $after: String) { team(id: $id) { projects(first: $first, after: $after) { nodes { id name } ` + pageFields + ` } } }`
+const projectsQuery = `query LDMProjects($id: String!, $first: Int!, $after: String) { team(id: $id) { projects(first: $first, after: $after) { nodes { id name status { id name type color position } teams(first: 10) { nodes { id } ` + pageFields + ` } } ` + pageFields + ` } } }`
 const projectTeamsQuery = `query LDMProjectTeams($id: String!, $first: Int!, $after: String) { project(id: $id) { teams(first: $first, after: $after) { nodes { id } ` + pageFields + ` } } }`
-const milestonesQuery = `query LDMMilestones($id: String!, $first: Int!, $after: String) { project(id: $id) { projectMilestones(first: $first, after: $after) { nodes { id name project { id } } ` + pageFields + ` } } }`
+const milestonesQuery = `query LDMMilestones($id: String!, $first: Int!, $after: String) { project(id: $id) { projectMilestones(first: $first, after: $after) { nodes { id name sortOrder project { id } } ` + pageFields + ` } } }`
 
 type reference struct {
 	ID contract.ID `json:"id"`
@@ -76,7 +77,11 @@ func (c *Client) Projects(ctx context.Context, team contract.ID) (contract.Respo
 	if !contract.ValidID(team) {
 		return contract.Response[[]contract.Project]{}, ErrSelection
 	}
-	nodes, complete, err := pages[contract.Project](ctx, c, projectsQuery, map[string]any{"id": team}, "team", "projects")
+	type project struct {
+		contract.Project
+		Teams *connection[reference] `json:"teams"`
+	}
+	nodes, complete, err := pages[project](ctx, c, projectsQuery, map[string]any{"id": team}, "team", "projects")
 	if errors.Is(err, ErrRejected) {
 		return contract.Response[[]contract.Project]{}, err
 	}
@@ -85,10 +90,28 @@ func (c *Client) Projects(ctx context.Context, team contract.ID) (contract.Respo
 	}
 	valid := []contract.Project{}
 	seen := map[contract.ID]bool{}
-	for _, p := range nodes {
-		if ctx.Err() != nil {
-			return contract.Response[[]contract.Project]{}, ctx.Err()
+	type memberships struct {
+		nodes    []reference
+		complete bool
+	}
+	results := make([]memberships, len(nodes))
+	workErr := parallel(ctx, len(nodes), func(ctx context.Context, n int) error {
+		p := nodes[n]
+		if !contract.ValidID(p.ID) {
+			return nil
 		}
+		teams, ok, e := connectionPages[reference](ctx, c, projectTeamsQuery, map[string]any{"id": p.ID}, p.Teams, "project", "teams")
+		results[n] = memberships{teams, ok}
+		if errors.Is(e, ErrRejected) {
+			return e
+		}
+		return nil
+	})
+	if workErr != nil {
+		return contract.Response[[]contract.Project]{}, workErr
+	}
+	for n, raw := range nodes {
+		p := raw.Project
 		if !contract.ValidID(p.ID) || p.Name == "" {
 			complete = false
 			continue
@@ -97,13 +120,9 @@ func (c *Client) Projects(ctx context.Context, team contract.ID) (contract.Respo
 			continue
 		}
 		seen[p.ID] = true
-		teams, ok, e := pages[reference](ctx, c, projectTeamsQuery, map[string]any{"id": p.ID}, "project", "teams")
-		if e == ErrRejected {
-			return contract.Response[[]contract.Project]{}, e
-		}
-		complete = complete && ok
+		complete = complete && results[n].complete
 		p.TeamIDs = []contract.ID{}
-		for _, t := range teams {
+		for _, t := range results[n].nodes {
 			if !contract.ValidID(t.ID) {
 				complete = false
 				continue
@@ -129,9 +148,10 @@ func (c *Client) Milestones(ctx context.Context, project contract.ID) (contract.
 		return contract.Response[[]contract.Milestone]{}, ErrSelection
 	}
 	type milestone struct {
-		ID      contract.ID `json:"id"`
-		Name    string      `json:"name"`
-		Project *reference  `json:"project"`
+		ID        contract.ID `json:"id"`
+		Name      string      `json:"name"`
+		SortOrder float64     `json:"sortOrder"`
+		Project   *reference  `json:"project"`
 	}
 	nodes, complete, err := pages[milestone](ctx, c, milestonesQuery, map[string]any{"id": project}, "project", "projectMilestones")
 	valid := []contract.Milestone{}
@@ -142,10 +162,11 @@ func (c *Client) Milestones(ctx context.Context, project contract.ID) (contract.
 			continue
 		}
 		if !seen[n.ID] {
-			valid = append(valid, contract.Milestone{ID: n.ID, Name: n.Name, ProjectID: n.Project.ID})
+			valid = append(valid, contract.Milestone{ID: n.ID, Name: n.Name, ProjectID: n.Project.ID, SortOrder: n.SortOrder})
 			seen[n.ID] = true
 		}
 	}
+	slices.SortStableFunc(valid, func(a, b contract.Milestone) int { return cmp.Compare(a.SortOrder, b.SortOrder) })
 	return selectorResult(valid, complete, err)
 }
 func (c *Client) validateSelection(ctx context.Context, s contract.Selection) error {
@@ -159,14 +180,15 @@ func (c *Client) validateSelection(ctx context.Context, s contract.Selection) er
 	if !slices.ContainsFunc(teams.Data, func(t contract.Team) bool { return t.ID == s.TeamID }) {
 		return ErrSelection
 	}
-	projects, err := c.Projects(ctx, s.TeamID)
+	// Validate only the chosen project's membership, not every project in the team.
+	members, complete, err := pages[reference](ctx, c, projectTeamsQuery, map[string]any{"id": s.ProjectID}, "project", "teams")
 	if err != nil {
 		return err
 	}
-	if !projects.Meta.Completeness.Complete() {
+	if !complete {
 		return errPartial
 	}
-	if !slices.ContainsFunc(projects.Data, func(p contract.Project) bool { return p.ID == s.ProjectID && slices.Contains(p.TeamIDs, s.TeamID) }) {
+	if !slices.ContainsFunc(members, func(t reference) bool { return t.ID == s.TeamID }) {
 		return ErrSelection
 	}
 	if s.Milestones.Mode == contract.MilestonesAll {

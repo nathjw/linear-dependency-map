@@ -214,6 +214,11 @@ func retryDelay(headers http.Header, attempt int, now time.Time) time.Duration {
 // pages supports a single bounded connection per query. Nested connections are
 // paged independently, so outer completion never implies nested completion.
 func pages[T any](ctx context.Context, c *Client, query string, vars map[string]any, path ...string) ([]T, bool, error) {
+	return connectionPages[T](ctx, c, query, vars, nil, path...)
+}
+
+// Reuse an embedded first page; every nested cursor is still followed independently.
+func connectionPages[T any](ctx context.Context, c *Client, query string, vars map[string]any, first *connection[T], path ...string) ([]T, bool, error) {
 	nodes := []T{}
 	seen := map[string]bool{}
 	varsCopy := map[string]any{"first": pageSize, "after": nil}
@@ -221,20 +226,31 @@ func pages[T any](ctx context.Context, c *Client, query string, vars map[string]
 		varsCopy[k] = v
 	}
 	for n := 0; n < maxPages; n++ {
-		var data json.RawMessage
-		err := c.query(ctx, query, varsCopy, &data)
-		if err != nil && !errors.Is(err, errPartial) {
+		if err := ctx.Err(); err != nil {
 			return nodes, false, err
 		}
-		for _, key := range path {
-			var obj map[string]json.RawMessage
-			if json.Unmarshal(data, &obj) != nil {
+		var page connection[T]
+		var err error
+		if n == 0 && first != nil {
+			page = *first
+		} else {
+			var data json.RawMessage
+			err = c.query(ctx, query, varsCopy, &data)
+			if err != nil && !errors.Is(err, errPartial) {
+				return nodes, false, err
+			}
+			for _, key := range path {
+				var obj map[string]json.RawMessage
+				if json.Unmarshal(data, &obj) != nil {
+					return nodes, false, errPartial
+				}
+				data = obj[key]
+			}
+			if json.Unmarshal(data, &page) != nil {
 				return nodes, false, errPartial
 			}
-			data = obj[key]
 		}
-		var page connection[T]
-		if json.Unmarshal(data, &page) != nil || page.Nodes == nil {
+		if page.Nodes == nil {
 			return nodes, false, errPartial
 		}
 		nodes = append(nodes, page.Nodes...)

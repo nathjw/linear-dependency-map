@@ -103,7 +103,10 @@ Then try `ldm serve --fixture <Tab>` to explore the available demonstration data
 
 ## Read the map
 
-Choose **Team → Project → Milestones**. Primary issues must match the team
+Choose **Team → Project → Milestones**, then **Load issues**. Type to filter
+projects, grouped by their Linear status. Milestones follow their Linear order
+and stack in columns. Filters collapse after loading; **Change filters** opens
+them again and **Hide filters** collapses them manually. Primary issues must match the team
 **AND** project **AND** milestone scope, even in projects shared across teams.
 
 | Milestone choice | Included primary issues |
@@ -121,7 +124,10 @@ endpoints appear as unavailable; completely undisclosed resources cannot be
 inferred. Completeness is always relative to your API visibility.
 
 Arrows mean **blocker → blocked issue**. Hover or focus a card for direct red
-incoming blockers and green outgoing unblocks; click/Enter opens details.
+incoming blockers and blue outgoing unblocks; click/Enter selects an issue in
+the permanent detail panel. Selecting a card keeps the map position, zoom and
+other cards unchanged. Borders identify milestones; status dots identify issue
+status. **Map key** explains colours and includes the fetch timestamp.
 Escape clears the pinned selection. Search matches identifier/title; pan, zoom
 and Fit navigate the map. Actual Linear status names remain visible. A completed
 blocker clears its edge; cancelled, unknown or unreadable blockers require
@@ -133,8 +139,13 @@ context nodes. It is not a duration estimate or scheduling critical path.
 Cycles and incomplete dependency data disable it with an explanation; cycles
 remain visible without reversing the meaning of arrows.
 
-Selection changes and **Refresh** load data on demand. Check the fetch timestamp
-and warnings: a failed refresh may retain a **stale** snapshot with its original
+**Load issues** applies your finished milestone selection. Complete milestone
+snapshots are cached in memory for the current team/project; adding milestones
+loads only those not yet cached, and removing or restoring cached milestones
+needs no server request. Cycles, readiness and longest chains are recalculated
+for the selected scope. **Refresh** discards that cache and fetches the current
+selection again. Changing team/project or reloading the page clears the client
+cache. Check the fetch timestamp in **Map key** and visible warnings: a failed refresh may retain a **stale** snapshot with its original
 time; **partial** means detected missing data, even if some cards look complete.
 Retry Refresh after restoring connectivity/access. Initial failures have no old
 map to show; authentication rejection requires credential repair. There is no

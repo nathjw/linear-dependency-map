@@ -1,4 +1,5 @@
-import { renderMap } from "./graph.js";
+import { renderMap, milestoneColour } from "./graph.js";
+import { SnapshotCache } from "./snapshot.js";
 
 const VERSION = "ldm.v1";
 const $ = (id) => document.getElementById(id);
@@ -6,7 +7,7 @@ const copy = (value) => structuredClone(value);
 const emptyMilestones = () => ({mode: "explicit", ids: [], includeNoMilestone: false});
 const allMilestones = () => ({mode: "all", ids: [], includeNoMilestone: true});
 const state = {
-  teams: [], projects: [], milestones: [], teamId: "", projectId: "", milestoneSelection: emptyMilestones(),
+  scopeCollapsed: false, projectQuery: "", teams: [], projects: [], milestones: [], teamId: "", projectId: "", milestoneSelection: emptyMilestones(),
   teamsReady: false, projectsReady: false, milestonesReady: false, selection: null,
   snapshot: null, snapshotReceivedAt: null, pinnedIssueId: null, query: "", matchingIds: [],
   phase: "loading", pending: "startup", message: "Loading teams and saved preferences…",
@@ -16,6 +17,7 @@ const state = {
 let generation = 0, active = null, retry = null, preferences = null;
 let queuedSave, saving = false, saveRevision = 0, returnFocus = null;
 const listeners = new Set();
+const mapCache = new SnapshotCache();
 
 function textElement(tag, text, className) {
   const el = document.createElement(tag);
@@ -120,10 +122,11 @@ async function flushPreferences() {
   saving = false;
 }
 function resetProject() {
-  state.projectId = ""; state.projects = []; state.projectsReady = false;
+  state.projectId = ""; state.projectQuery = ""; state.projects = []; state.projectsReady = false;
   resetMilestones(); delete state.selectorWarnings.projects;
 }
 function resetMilestones() {
+  mapCache.clear(); state.scopeCollapsed = false;
   state.milestones = []; state.milestonesReady = false; state.milestoneSelection = emptyMilestones();
   delete state.selectorWarnings.milestones;
 }
@@ -149,7 +152,7 @@ async function loadMilestones(job, saved) {
   state.pending = "milestones"; state.message = "Loading milestones…"; emit();
   const result = await json(`milestones?projectId=${encodeURIComponent(state.projectId)}`, {signal: job.controller.signal});
   if (!current(job)) return;
-  state.milestones = result.data.filter(m => m.projectId === state.projectId); state.milestonesReady = true;
+  state.milestones = result.data.filter(m => m.projectId === state.projectId).sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)); state.milestonesReady = true;
   catalogMeta("milestones", result.meta);
   if (saved) {
     const valid = saved.mode === "all" || (saved.mode === "explicit" &&
@@ -222,7 +225,10 @@ function changeMilestone(kind, id, checked) {
     state.milestoneSelection = next;
   }
   state.restoreNotice = ""; remember(selectedScope());
-  void loadMap(false);
+  // Draft changes never issue a request or change the displayed map.
+  if (state.pending === "map") { active?.controller.abort(); active = null; generation++; }
+  state.pending = ""; state.phase = "ready"; state.message = ""; state.error = "";
+  emit();
 }
 async function loadMap(refresh = true) {
   const selection = selectedScope();
@@ -231,21 +237,34 @@ async function loadMap(refresh = true) {
     selectionKey(selection) !== selectionKey(state.snapshot?.selection));
   if (!selection) { finish(job); return; }
   try {
-    const snapshot = await json("map", {signal: job.controller.signal, method: "POST", body: {selection, refresh}});
-    if (!current(job)) return;
-    if (selectionKey(snapshot.selection) !== selectionKey(selection)) throw new Error("The server returned a different scope. Retry your selection.");
+    if (refresh) mapCache.clear();
+    const missing = refresh ? selection : mapCache.missing(selection);
+    let snapshot;
+    if (missing) {
+      const loaded = await json("map", {signal: job.controller.signal, method: "POST", body: {selection: missing, refresh}});
+      if (!current(job)) return;
+      if (selectionKey(loaded.selection) !== selectionKey(missing)) throw new Error("The server returned a different scope. Retry your selection.");
+      // Preserve an exact server answer. For incremental loads, project the
+      // union with previously enumerated milestones and re-run graph analysis.
+      snapshot = selectionKey(missing) === selectionKey(selection) ? loaded : mapCache.project(selection, preferences?.review, loaded);
+      if (loaded.meta.stale || !Object.values(loaded.meta.completeness).every(Boolean)) mapCache.clear();
+      else mapCache.add(loaded);
+    } else snapshot = mapCache.project(selection, preferences?.review);
     state.snapshotReceivedAt = performance.now();
     state.snapshot = snapshot; state.stale = snapshot.meta.stale; state.source = snapshot.meta.source;
     if (!snapshot.nodes.some(n => n.id === state.pinnedIssueId)) state.pinnedIssueId = null;
+    const focusScope = $("scope-fields").contains(document.activeElement);
+    state.scopeCollapsed = true;
     finish(job, refresh ? "Refresh finished." : "");
-  } catch (error) { fail(job, error); }
+    if (focusScope) $("scope-toggle").focus({preventScroll: true});
+  } catch (error) { if (current(job)) mapCache.clear(); fail(job, error); }
 }
 
 function selectIssue(id, {focusDetails = true} = {}) {
   if (!state.snapshot?.nodes.some(n => n.id === id)) return false;
   if (!$("details").contains(document.activeElement)) returnFocus = document.activeElement;
   state.pinnedIssueId = id; emit();
-  if (focusDetails) $("detail-title").focus();
+  if (focusDetails) $("detail-title").focus({preventScroll: true});
   return true;
 }
 function clearPinnedIssue() {
@@ -274,6 +293,30 @@ function renderSelect(id, items, value, disabled, placeholder) {
   $(id).value = value; $(id).disabled = disabled;
 }
 let milestoneKey = "";
+function renderProjects() {
+  const query = state.projectQuery.trim().toLocaleLowerCase();
+  const projects = state.projects.filter(p => !query || p.name.toLocaleLowerCase().includes(query));
+  const key = JSON.stringify(projects);
+  if (optionKeys.get("project") !== key) {
+    const groups = new Map();
+    const order = {started: 0, planned: 1, backlog: 2, paused: 3, completed: 4, canceled: 5};
+    const sortedProjects = [...projects].sort((a, b) =>
+      (order[a.status?.type] ?? 6) - (order[b.status?.type] ?? 6) ||
+      (a.status?.position ?? 0) - (b.status?.position ?? 0) || a.name.localeCompare(b.name));
+    for (const project of sortedProjects) {
+      const name = project.status?.name || "No status";
+      if (!groups.has(name)) { const group = document.createElement("optgroup"); group.label = name; groups.set(name, group); }
+      groups.get(name).append(new Option(project.name, project.id));
+    }
+    $("project").replaceChildren(new Option("Choose a project", ""), ...groups.values());
+    optionKeys.set("project", key);
+  }
+  $("project").value = state.projectId;
+  $("project").disabled = !state.projectsReady;
+  $("project-search").disabled = !state.projectsReady;
+  $("project-search").value = state.projectQuery;
+  $("project-empty").hidden = !state.projectsReady || Boolean(projects.length);
+}
 function renderMilestones() {
   const key = JSON.stringify(state.milestones);
   if (key !== milestoneKey) {
@@ -282,7 +325,9 @@ function renderMilestones() {
     $("milestone-options").replaceChildren(...choices.map(choice => {
       const label = document.createElement("label"), input = document.createElement("input");
       input.type = "checkbox"; input.dataset.kind = choice.kind; input.dataset.id = choice.id || "";
-      label.append(input, document.createTextNode(choice.name)); return label;
+      const name = textElement("span", choice.name);
+      if (choice.kind !== "all") { label.style.setProperty("--milestone", milestoneColour(choice.id || null)); label.classList.add("milestone-choice"); }
+      label.append(input, name); return label;
     }));
   }
   $("milestones").disabled = !state.milestonesReady;
@@ -299,6 +344,7 @@ function scopePrompt() {
   if (state.projectsReady && !state.projects.length) return "No accessible projects were found for this team.";
   if (!state.projectId) return "Choose a project for this team.";
   if (!state.selection) return "Choose one or more milestones, All (*), or No milestone to load issues.";
+  if (selectionKey(state.selection) !== selectionKey(state.snapshot?.selection)) return "Selection changed. Load issues to apply.";
   if (state.snapshot?.nodes.length === 0) return "No issues match this scope.";
   return "";
 }
@@ -308,13 +354,22 @@ function readableTime(value) {
 }
 function render() {
   renderSelect("team", state.teams, state.teamId, !state.teamsReady, "Choose a team");
-  renderSelect("project", state.projects, state.projectId, !state.projectsReady, "Choose a project");
+  renderProjects();
+  $("scope-fields").hidden = state.scopeCollapsed;
+  $("scope-toggle").textContent = state.scopeCollapsed ? "Change filters" : "Hide filters";
+  $("scope-toggle").setAttribute("aria-expanded", String(!state.scopeCollapsed));
+  const shown = state.snapshot?.selection || state.selection;
+  const projectName = state.projects.find(p => p.id === (shown?.projectId || state.projectId))?.name;
+  const scopeName = shown?.milestones.mode === "all" ? "All milestones" : shown ? `${shown.milestones.ids.length + Number(shown.milestones.includeNoMilestone)} milestone groups` : "Choose milestones";
+  $("scope-summary").textContent = [state.teams.find(t => t.id === state.teamId)?.name, projectName, scopeName].filter(Boolean).join(" / ");
+  $("load").disabled = !state.selection || state.phase === "loading";
+  $("refresh").title = "Fetch current issues and dependencies from Linear";
   renderMilestones();
   $("identity").textContent = state.identity ? `${state.identity.workspace.name} · ${state.identity.user.name}` : "Workspace identity unavailable";
   $("source").hidden = state.source !== "fixture";
   $("preference-notice").textContent = state.preferenceNotice;
   $("restore-notice").textContent = state.restoreNotice;
-  $("refresh").disabled = !state.selection || state.phase === "loading";
+  $("refresh").disabled = !state.snapshot || !state.selection || state.phase === "loading";
   $("cancel").hidden = state.phase !== "loading";
   $("retry").hidden = !retry || !["error", "cancelled"].includes(state.phase);
   $("search").disabled = !state.snapshot; $("search").value = state.query;
@@ -330,6 +385,10 @@ function render() {
   const counts = state.snapshot?.counts;
   $("summary").textContent = counts ? `${counts.primary} selected · ${counts.context} context · ${counts.unavailable} unavailable` : "";
   $("search-summary").textContent = state.query && state.snapshot ? `${state.matchingIds.length} search matches (including context)` : "";
+  const milestoneIds = new Set((state.snapshot?.nodes || []).filter(n => n.issue).map(n => n.issue.milestoneId));
+  $("milestone-legend").replaceChildren(...[...state.milestones.filter(m => milestoneIds.has(m.id)), ...(milestoneIds.has(null) ? [{id: null, name: "No milestone"}] : [])].map(m => {
+    const item = textElement("span", m.name); item.style.setProperty("--fill", milestoneColour(m.id)); return item;
+  }));
   renderMap($("map"), state, selectIssue, scopePrompt());
   renderDetails();
 }
@@ -344,9 +403,13 @@ const reasonLabels = {incomplete_data: "Dependency evidence is incomplete", unkn
 let detailSnapshot, detailId, detailStale;
 function renderDetails() {
   const node = state.snapshot?.nodes.find(n => n.id === state.pinnedIssueId);
-  $("details").hidden = !node;
-  $("workspace").classList.toggle("has-details", Boolean(node));
-  if (!node) { detailId = null; return; }
+  if (detailId !== (node?.id ?? null)) $("details").scrollTop = 0;
+  if (!node) {
+    detailId = null;
+    const heading = textElement("h2", "Issue details"); heading.id = "detail-title"; heading.tabIndex = -1;
+    $("detail-content").replaceChildren(heading, textElement("p", "Select an issue on the map to see its details and dependencies.", "hint"));
+    return;
+  }
   if (detailSnapshot === state.snapshot && detailId === node.id && detailStale === state.stale) return;
   detailSnapshot = state.snapshot; detailId = node.id; detailStale = state.stale;
   const focused = $("detail-content").contains(document.activeElement);
@@ -392,17 +455,19 @@ function renderDetails() {
     content.append(list);
   }
   content.append(textElement("p", "Arrows mean blocker → blocked issue. “Unblocked” describes the relation, not a guarantee that an issue is ready to start.", "hint"));
-  if (focused) heading.focus();
+  if (focused) heading.focus({preventScroll: true});
 }
 
 $("team").addEventListener("change", e => void changeTeam(e.target.value));
 $("project").addEventListener("change", e => void changeProject(e.target.value));
+$("project-search").addEventListener("input", e => { state.projectQuery = e.target.value; renderProjects(); });
+$("scope-toggle").addEventListener("click", () => { state.scopeCollapsed = !state.scopeCollapsed; emit(); });
+$("load").addEventListener("click", () => void loadMap(false));
 $("milestone-options").addEventListener("change", e => changeMilestone(e.target.dataset.kind, e.target.dataset.id, e.target.checked));
 $("search").addEventListener("input", e => setSearch(e.target.value));
 $("refresh").addEventListener("click", () => void loadMap(true));
 $("cancel").addEventListener("click", cancel);
 $("retry").addEventListener("click", () => void retry?.());
-$("close-details").addEventListener("click", clearPinnedIssue);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && state.pinnedIssueId) { e.preventDefault(); clearPinnedIssue(); } });
 void initialize();
 // Optional hints only: live assembly has no demo route. Its failure cannot block scope loading.

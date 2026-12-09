@@ -28,14 +28,23 @@ type Team struct {
 	Name string `json:"name"`
 }
 type Project struct {
-	ID      ID     `json:"id"`
-	Name    string `json:"name"`
-	TeamIDs []ID   `json:"teamIds"`
+	ID      ID             `json:"id"`
+	Name    string         `json:"name"`
+	TeamIDs []ID           `json:"teamIds"`
+	Status  *ProjectStatus `json:"status,omitempty"`
+}
+type ProjectStatus struct {
+	ID       ID      `json:"id"`
+	Name     string  `json:"name"`
+	Type     string  `json:"type"`
+	Color    string  `json:"color"`
+	Position float64 `json:"position"`
 }
 type Milestone struct {
-	ID        ID     `json:"id"`
-	Name      string `json:"name"`
-	ProjectID ID     `json:"projectId"`
+	ID        ID      `json:"id"`
+	Name      string  `json:"name"`
+	ProjectID ID      `json:"projectId"`
+	SortOrder float64 `json:"sortOrder"`
 }
 type MilestoneMode string
 

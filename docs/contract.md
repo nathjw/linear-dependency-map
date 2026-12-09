@@ -20,8 +20,8 @@ links in later UI work.
 | --- | --- |
 | Identity | `user {id,name}`, `workspace {id,name}`; no key or email |
 | Team | `id,key,name` |
-| Project | `id,name,teamIds[]`; projects may span teams |
-| Milestone | `id,name,projectId` |
+| Project | `id,name,teamIds[],status? {id,name,type,color,position}`; projects may span teams |
+| Milestone | `id,name,projectId,sortOrder`; ascending Linear milestone order |
 | Selection | `teamId,projectId,milestones {mode,ids[],includeNoMilestone}` |
 | Issue | `id,identifier,title,url,teamId,projectId?,milestoneId?,state,assignee?,archived,updatedAt` |
 | Workflow state | `id,name,type,color`; preserve raw upstream strings |

@@ -12,23 +12,30 @@ import (
 )
 
 const issueFields = `id identifier title url team { id } project { id } projectMilestone { id } state { id name type color } assignee { id name } archivedAt updatedAt`
-const issuesQuery = `query LDMIssues($filter: IssueFilter!, $first: Int!, $after: String) { issues(filter: $filter, includeArchived: false, first: $first, after: $after) { nodes { ` + issueFields + ` } ` + pageFields + ` } }`
+const relationFields = `id type issue { id } relatedIssue { id }`
+
+// Small nested pages avoid a per-issue request for ordinary dependency counts,
+// while bounding query complexity. Overflow pages are loaded independently.
+const initialRelations = `relations(first: 10) { nodes { ` + relationFields + ` } ` + pageFields + ` } inverseRelations(first: 10) { nodes { ` + relationFields + ` } ` + pageFields + ` }`
+const issuesQuery = `query LDMIssues($filter: IssueFilter!, $first: Int!, $after: String) { issues(filter: $filter, includeArchived: false, first: $first, after: $after) { nodes { ` + issueFields + ` ` + initialRelations + ` } ` + pageFields + ` } }`
 const endpointQuery = `query LDMEndpoint($id: String!) { issue(id: $id) { ` + issueFields + ` } }`
 const relationsQuery = `query LDMRelations($id: String!, $first: Int!, $after: String) { issue(id: $id) { relations(first: $first, after: $after) { nodes { id type issue { id } relatedIssue { id } } ` + pageFields + ` } } }`
 const inverseQuery = `query LDMInverseRelations($id: String!, $first: Int!, $after: String) { issue(id: $id) { inverseRelations(first: $first, after: $after) { nodes { id type issue { id } relatedIssue { id } } ` + pageFields + ` } } }`
 
 type rawIssue struct {
-	ID               contract.ID             `json:"id"`
-	Identifier       string                  `json:"identifier"`
-	Title            string                  `json:"title"`
-	URL              string                  `json:"url"`
-	Team             *reference              `json:"team"`
-	Project          *reference              `json:"project"`
-	ProjectMilestone *reference              `json:"projectMilestone"`
-	State            *contract.WorkflowState `json:"state"`
-	Assignee         *contract.Person        `json:"assignee"`
-	ArchivedAt       *time.Time              `json:"archivedAt"`
-	UpdatedAt        time.Time               `json:"updatedAt"`
+	ID               contract.ID              `json:"id"`
+	Identifier       string                   `json:"identifier"`
+	Title            string                   `json:"title"`
+	URL              string                   `json:"url"`
+	Team             *reference               `json:"team"`
+	Project          *reference               `json:"project"`
+	ProjectMilestone *reference               `json:"projectMilestone"`
+	State            *contract.WorkflowState  `json:"state"`
+	Assignee         *contract.Person         `json:"assignee"`
+	ArchivedAt       *time.Time               `json:"archivedAt"`
+	UpdatedAt        time.Time                `json:"updatedAt"`
+	Relations        *connection[rawRelation] `json:"relations"`
+	InverseRelations *connection[rawRelation] `json:"inverseRelations"`
 	fieldsComplete   bool
 }
 
@@ -133,6 +140,7 @@ func (c *Client) Load(ctx context.Context, selection contract.Selection) (contra
 		return input, err
 	}
 	known := map[contract.ID]bool{}
+	initial := map[contract.ID]rawIssue{}
 	for _, r := range raw {
 		issue, ok := r.issue()
 		complete = complete && ok
@@ -146,6 +154,7 @@ func (c *Client) Load(ctx context.Context, selection contract.Selection) (contra
 		if !known[issue.ID] {
 			input.Issues = append(input.Issues, issue)
 			known[issue.ID] = true
+			initial[issue.ID] = r
 		}
 	}
 	input.Meta.Completeness.Issues = complete
@@ -160,10 +169,13 @@ func (c *Client) Load(ctx context.Context, selection contract.Selection) (contra
 	results := make([]relationResult, len(input.Issues)*2)
 	err = parallel(ctx, len(results), func(ctx context.Context, n int) error {
 		view, query := string(contract.Relations), relationsQuery
+		raw := initial[input.Issues[n/2].ID]
+		first := raw.Relations
 		if n%2 == 1 {
 			view, query = string(contract.InverseRelations), inverseQuery
+			first = raw.InverseRelations
 		}
-		nodes, ok, e := pages[rawRelation](ctx, c, query, map[string]any{"id": input.Issues[n/2].ID}, "issue", view)
+		nodes, ok, e := connectionPages[rawRelation](ctx, c, query, map[string]any{"id": input.Issues[n/2].ID}, first, "issue", view)
 		results[n] = relationResult{nodes, ok, e}
 		if errors.Is(e, ErrRejected) {
 			return e
