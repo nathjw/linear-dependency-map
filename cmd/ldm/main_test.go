@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nathjw/linear-dependency-map/internal/contract"
 	"github.com/nathjw/linear-dependency-map/internal/credentials"
 	"github.com/nathjw/linear-dependency-map/internal/linear"
 	"github.com/nathjw/linear-dependency-map/internal/server"
@@ -35,27 +36,76 @@ func (m *memoryKeyring) Set(_ context.Context, _, _ string, key []byte) error {
 func (m *memoryKeyring) Delete(context.Context, string, string) error { m.key = nil; return nil }
 
 type capture struct {
-	mu     sync.Mutex
-	buffer bytes.Buffer
-	urls   chan string
+	mu      sync.Mutex
+	buffer  bytes.Buffer
+	pending string
+	urls    chan string
 }
 
 func (c *capture) Write(b []byte) (int, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	n, err := c.buffer.Write(b)
-	if strings.HasPrefix(string(b), "http://") {
-		c.urls <- strings.TrimSpace(string(b))
+	// os/exec copies a byte stream: one Write may join multiple child writes,
+	// or split a URL. Detect startup only after receiving its complete line.
+	c.pending += string(b)
+	for {
+		line, rest, complete := strings.Cut(c.pending, "\n")
+		if !complete {
+			break
+		}
+		c.pending = rest
+		if strings.HasPrefix(line, "http://") {
+			c.urls <- strings.TrimSpace(line)
+		}
 	}
 	return n, err
 }
 func (c *capture) String() string { c.mu.Lock(); defer c.mu.Unlock(); return c.buffer.String() }
+
+func TestCaptureStartupURLAcrossPipeChunks(t *testing.T) {
+	for _, chunks := range [][]string{
+		{"Connected to Linear.\nhttp://127.0.0.1:12345\n"},
+		{"Connected to Lin", "ear.\nht", "tp://127.0.0.1:", "12345", "\n"},
+		{"http://127.0.0.", "1:12345\n"},
+	} {
+		output := &capture{urls: make(chan string, 1)}
+		for i, chunk := range chunks {
+			if _, err := output.Write([]byte(chunk)); err != nil {
+				t.Fatal(err)
+			}
+			if i < len(chunks)-1 {
+				select {
+				case <-output.urls:
+					t.Fatal("announced an incomplete URL")
+				default:
+				}
+			}
+		}
+		select {
+		case url := <-output.urls:
+			if url != "http://127.0.0.1:12345" {
+				t.Fatalf("incorrect startup URL: %q", url)
+			}
+		default:
+			t.Fatalf("startup URL lost across chunks: %q", chunks)
+		}
+		if output.String() != strings.Join(chunks, "") {
+			t.Fatal("captured output changed")
+		}
+	}
+}
 
 func newTestApp(t *testing.T) (application, *credentials.FileStore, *capture) {
 	t.Helper()
 	endpoint := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Header.Get("Authorization") {
 		case "good-secret", "replacement-secret":
+			body, _ := io.ReadAll(r.Body)
+			if bytes.Contains(body, []byte("LDMTeams")) {
+				fmt.Fprint(w, `{"data":{"teams":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}`)
+				return
+			}
 			fmt.Fprint(w, `{"data":{"viewer":{"id":"user","name":"User"},"organization":{"id":"workspace","name":"Workspace"}}}`)
 		default:
 			w.WriteHeader(401)
@@ -63,12 +113,20 @@ func newTestApp(t *testing.T) (application, *credentials.FileStore, *capture) {
 		}
 	}))
 	t.Cleanup(endpoint.Close)
-	store, err := credentials.NewFileStore(filepath.Join(t.TempDir(), ".ldm"), &memoryKeyring{})
+	dir := filepath.Join(t.TempDir(), ".ldm")
+	store, err := credentials.NewFileStore(dir, &memoryKeyring{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	output := &capture{urls: make(chan string, 1)}
-	return application{store: func() (credentials.Store, error) { return store, nil }, prompt: func(context.Context) ([]byte, error) { return []byte("good-secret"), nil }, identity: &linear.IdentityClient{HTTP: endpoint.Client(), Endpoint: endpoint.URL}, out: output, open: func(context.Context, string) error { return nil }}, store, output
+	return application{
+		preferences:   func() (contract.PreferenceStore, error) { return server.NewFilePreferences(dir) },
+		linearOptions: linear.ClientOptions{HTTP: endpoint.Client(), Endpoint: endpoint.URL},
+		store:         func() (credentials.Store, error) { return store, nil },
+		prompt:        func(context.Context) ([]byte, error) { return []byte("good-secret"), nil },
+		identity:      &linear.IdentityClient{HTTP: endpoint.Client(), Endpoint: endpoint.URL},
+		out:           output, open: func(context.Context, string) error { return nil },
+	}, store, output
 }
 func TestAuthSetInvalidReplacementPreservesOldAndClear(t *testing.T) {
 	app, store, output := newTestApp(t)
@@ -139,7 +197,7 @@ func TestLiveServeKeepsCredentialBackendOnlyUntilRestart(t *testing.T) {
 		}
 	}
 	check("/api/v1/identity", 200)
-	check("/api/v1/teams", 503)
+	check("/api/v1/teams", 200)
 	check("/api/v1/demo", 404)
 	if err := store.Clear(context.Background()); err != nil {
 		t.Fatal(err)
@@ -178,6 +236,10 @@ func TestMissingCredentialDefaultPortAndOptions(t *testing.T) {
 }
 func TestFixtureModeDoesNotTouchCredentialStore(t *testing.T) {
 	app, _, output := newTestApp(t)
+	app.preferences = func() (contract.PreferenceStore, error) {
+		t.Error("fixture accessed persisted preferences")
+		return nil, errors.New("unexpected")
+	}
 	app.store = func() (credentials.Store, error) {
 		t.Error("fixture accessed credentials")
 		return nil, errors.New("unexpected")

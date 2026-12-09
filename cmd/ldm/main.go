@@ -13,11 +13,11 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
-	"time"
 
 	"github.com/nathjw/linear-dependency-map/internal/contract"
 	"github.com/nathjw/linear-dependency-map/internal/credentials"
 	"github.com/nathjw/linear-dependency-map/internal/fixtures"
+	"github.com/nathjw/linear-dependency-map/internal/graph"
 	"github.com/nathjw/linear-dependency-map/internal/linear"
 	"github.com/nathjw/linear-dependency-map/internal/server"
 	"github.com/nathjw/linear-dependency-map/web"
@@ -27,11 +27,13 @@ type identityValidator interface {
 	Validate(context.Context, []byte) (contract.Identity, error)
 }
 type application struct {
-	store    func() (credentials.Store, error)
-	prompt   func(context.Context) ([]byte, error)
-	identity identityValidator
-	open     server.BrowserOpener
-	out      io.Writer
+	store         func() (credentials.Store, error)
+	preferences   func() (contract.PreferenceStore, error)
+	linearOptions linear.ClientOptions // Go-only test injection; never CLI/environment input.
+	prompt        func(context.Context) ([]byte, error)
+	identity      identityValidator
+	open          server.BrowserOpener
+	out           io.Writer
 }
 
 func main() {
@@ -48,16 +50,31 @@ func main() {
 func run(ctx context.Context, args []string) error {
 	app := application{
 		store: func() (credentials.Store, error) {
-			home, err := os.UserHomeDir()
+			dir, err := applicationDirectory()
 			if err != nil {
-				return nil, errors.New("cannot find your home directory")
+				return nil, err
 			}
-			return credentials.NewFileStore(filepath.Join(home, ".ldm"), credentials.OSKeyring{})
+			return credentials.NewFileStore(dir, credentials.OSKeyring{})
+		},
+		preferences: func() (contract.PreferenceStore, error) {
+			dir, err := applicationDirectory()
+			if err != nil {
+				return nil, err
+			}
+			return server.NewFilePreferences(dir)
 		},
 		prompt:   func(ctx context.Context) ([]byte, error) { return credentials.ReadHidden(ctx, os.Stdin, os.Stderr) },
 		identity: linear.NewIdentityClient(), open: server.OpenBrowser, out: os.Stdout,
 	}
 	return app.run(ctx, args)
+}
+
+func applicationDirectory() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", errors.New("cannot find your home directory")
+	}
+	return filepath.Join(home, ".ldm"), nil
 }
 func (a application) run(ctx context.Context, args []string) error {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
@@ -101,17 +118,24 @@ func (a application) run(ctx context.Context, args []string) error {
 			return e
 		}
 		defer clear(key)
-		if _, err := a.identity.Validate(ctx, key); err != nil {
-			return err
-		}
-		service := &identityService{client: a.identity, key: key}
-		prefs, e := server.NewMemoryPreferences(contract.Preferences{ContractVersion: contract.Version, Review: contract.ReviewConfig{StateIDsByTeam: map[contract.ID][]contract.ID{}}})
+		client, e := linear.NewClient(key, a.linearOptions)
 		if e != nil {
 			return e
 		}
-		handler, err = server.New(server.Options{Selectors: service, Maps: service, Preferences: prefs, Assets: web.Assets()})
+		if _, err := client.Identity(ctx); err != nil {
+			return err
+		}
+		prefs, e := a.preferences()
+		if e != nil {
+			return e
+		}
+		maps, e := server.NewMapService(client, graph.Builder{}, graph.Analyzer{}, prefs)
+		if e != nil {
+			return e
+		}
+		handler, err = server.New(server.Options{Selectors: client, Maps: maps, Preferences: prefs, Assets: web.Assets()})
 		if err == nil {
-			fmt.Fprintln(a.out, "Linear identity connected. Team, project and map loading are not available in this A1 build.")
+			fmt.Fprintln(a.out, "Connected to Linear with read-only access. Choose a team, project and milestones in the browser.")
 		}
 	}
 	if err != nil {
@@ -149,33 +173,6 @@ func (a application) auth(ctx context.Context, args []string) error {
 	}
 	fmt.Fprintln(a.out, "Linear credential saved encrypted. Run ldm serve; restart any running ldm server to use the new credential.")
 	return nil
-}
-
-// This A1 assembly exposes real identity only. A2 replaces it with the full
-// loader/map services; unavailable selectors must never masquerade as empty data.
-type identityService struct {
-	client identityValidator
-	key    []byte
-}
-
-func (s *identityService) Identity(ctx context.Context) (contract.Response[contract.Identity], error) {
-	id, err := s.client.Validate(ctx, s.key)
-	return contract.Response[contract.Identity]{Meta: contract.Metadata{ContractVersion: contract.Version, Source: "linear", FetchedAt: time.Now().UTC(), Warnings: []contract.Warning{}}, Data: id}, err
-}
-
-var errLoaderPending = errors.New("selector and map loading requires A2")
-
-func (*identityService) Teams(context.Context) (contract.Response[[]contract.Team], error) {
-	return contract.Response[[]contract.Team]{}, errLoaderPending
-}
-func (*identityService) Projects(context.Context, contract.ID) (contract.Response[[]contract.Project], error) {
-	return contract.Response[[]contract.Project]{}, errLoaderPending
-}
-func (*identityService) Milestones(context.Context, contract.ID) (contract.Response[[]contract.Milestone], error) {
-	return contract.Response[[]contract.Milestone]{}, errLoaderPending
-}
-func (*identityService) Map(context.Context, contract.MapRequest) (contract.MapSnapshot, error) {
-	return contract.MapSnapshot{}, errLoaderPending
 }
 
 func fixtureHandler(name string) (http.Handler, error) {

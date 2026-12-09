@@ -38,7 +38,9 @@ func Run(ctx context.Context, handler http.Handler, options RunOptions) error {
 	defer listener.Close()
 	srv := &http.Server{
 		Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
-		WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second,
+		// A map can spend up to two minutes verifying identity, then another
+		// two minutes loading/analyzing. Let that bounded work return its result.
+		WriteTimeout: 5 * time.Minute, IdleTimeout: 60 * time.Second,
 		BaseContext: func(net.Listener) context.Context { return ctx },
 		ErrorLog:    log.New(io.Discard, "", 0),
 	}
