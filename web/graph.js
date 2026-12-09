@@ -146,7 +146,7 @@ class DependencyMap {
         if (key !== this.geometryKey) {
           const scope = JSON.stringify(state.snapshot.selection);
           this.keepView = this.scope === scope && Boolean(this.layout); this.scope = scope;
-          this.geometryKey = key; this.start(true);
+          this.geometryKey = key; this.start({fromArrival: true});
         } else if (this.layout) this.draw();
       }
     } else if (!state.snapshot) {
@@ -171,7 +171,7 @@ class DependencyMap {
     this.root.setAttribute("aria-busy", String(state === "loading" || this.state.phase === "loading"));
     this.controls();
   }
-  start(fromArrival = false) {
+  start({fromArrival = false, fitAll = false} = {}) {
     this.stop();
     const generation = this.generation;
     this.layout = null; this.canvas = null; this.cards.clear(); this.paths.clear(); this.positions.clear();
@@ -208,7 +208,9 @@ class DependencyMap {
         this.draw();
         if (!this.keepView) this.fit(true);
         else this.transform();
-        if (this.state.query.trim() && this.state.matchingIds.length) this.centre(this.state.matchingIds[this.matchIndex]);
+        // An explicit Fit must survive asynchronous repacking even when a
+        // search is active. Later search navigation still centres its result.
+        if (!fitAll && this.state.query.trim() && this.state.matchingIds.length) this.centre(this.state.matchingIds[this.matchIndex]);
         // Include worker startup, routing, DOM insertion and the first paint
         // opportunity in the end-to-end metric (separate from worker layout).
         const completed = this.generation;
@@ -341,7 +343,7 @@ class DependencyMap {
   fit(initial = false) {
     if (!this.layout) return;
     if (!initial && (this.layoutViewport.width !== this.root.clientWidth || this.layoutViewport.height !== this.root.clientHeight)) {
-      this.keepView = false; this.start(); return;
+      this.keepView = false; this.start({fitAll: true}); return;
     }
     // The ResizeObserver may still hold the loading/previous viewport size.
     // Fitting already centres the new size; do not apply that resize twice.

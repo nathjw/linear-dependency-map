@@ -532,7 +532,7 @@ test('unrelated cards fit at 100%, use rows and columns, and move completed card
   assert.equal(await allCardsVisible(page), true);
 });
 
-test('sparse 176-card map initially fits every card; explicit Fit repacks for a narrower viewport and retains the pin', async t => {
+for (const fitControl of ['button', 'Home']) test(`sparse 176-card map fits after resize with active search using ${fitControl} and retains the pin`, async t => {
   const snapshot = gridSnapshot(176);
   for (let i = 0; i < 72; i += 4) for (let j = 0; j < 3; j++) {
     const source = snapshot.nodes[i+j].id, target = snapshot.nodes[i+j+1].id;
@@ -546,12 +546,24 @@ test('sparse 176-card map initially fits every card; explicit Fit repacks for a 
   if (process.env.LDM_SCREENSHOTS) await page.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'compact-sparse.png')});
   const width = await page.locator('.graph').evaluate(graph => parseFloat(graph.style.width));
   await page.evaluate(() => window.ldm.selectIssue('grid-175', {focusDetails:false}));
+  await page.locator('#search').fill('GRID-1');
+  assert.ok(Number(await page.locator('#map').getAttribute('data-zoom')) >= .9);
   await page.setViewportSize({width: 1000, height: 1200});
   await page.waitForFunction(() => document.getElementById('map').clientWidth < 700);
-  await page.locator('#fit-map').click(); await laidOut(page);
+  if (fitControl === 'button') await page.locator('#fit-map').click();
+  else { await page.locator('#map').focus(); await page.keyboard.press('Home'); }
+  await laidOut(page);
   assert.ok(await page.locator('.graph').evaluate(graph => parseFloat(graph.style.width)) < width);
   assert.equal(await allCardsVisible(page), true);
   assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'grid-175');
+  assert.equal(await page.locator('#search').inputValue(), 'GRID-1');
+  assert.ok(await page.locator('.card.search-match').count() > 1);
+  // Fit suppresses automatic search centering only for this layout request.
+  // Explicit navigation to the next result still restores a readable camera.
+  await page.locator('#next-match').click();
+  assert.ok(Number(await page.locator('#map').getAttribute('data-zoom')) >= .9);
+  const nextMatch = await page.evaluate(() => window.ldm.getState().matchingIds[1]);
+  assert.equal(await visibleInMap(page, nextMatch), true);
 });
 
 test('pan, anchored zoom, fit, search navigation, refresh and resize retain the pin without relayout', async t => {
