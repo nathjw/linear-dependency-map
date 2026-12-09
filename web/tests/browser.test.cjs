@@ -659,3 +659,29 @@ test('projects filter by typed names and group by status; milestones follow Line
   await page.locator('#project-search').fill('');
   assert.deepEqual(await page.locator('#milestone-options input[data-kind=id]').evaluateAll(inputs=>inputs.map(i=>i.dataset.id)),['m1','m2']);
 });
+
+test('switching issues resets detail scroll without moving the map', async t => {
+  const page = await open(t, 'reference'); await laidOut(page);
+  await page.setViewportSize({width:1440,height:700});
+  await page.locator('#fit-map').click();
+  await page.locator('#issue-i14').click();
+  await page.locator('#details').evaluate(panel=>{panel.scrollTop=panel.scrollHeight;});
+  const sameIssueScroll = await page.locator('#details').evaluate(panel=>panel.scrollTop);
+  await page.locator('#issue-i14').click();
+  assert.equal(await page.locator('#details').evaluate(panel=>panel.scrollTop),sameIssueScroll,'Reselecting the same issue keeps its reading position');
+  for (const [id, keyboard] of [['i16',false],['i14',true]]) {
+    await page.locator('#details').evaluate(panel=>{panel.scrollTop=panel.scrollHeight;});
+    assert.ok(await page.locator('#details').evaluate(panel=>panel.scrollTop)>100,'Start with a scrolled detail panel');
+    if (keyboard) await page.locator('#issue-'+id).focus();
+    const before = await page.locator('.graph').getAttribute('style');
+    if (keyboard) await page.keyboard.press('Enter');
+    else await page.locator('#issue-'+id).click();
+    assert.equal(await page.locator('#details').evaluate(panel=>panel.scrollTop),0);
+    assert.equal(await page.locator('.graph').getAttribute('style'),before,'Selection must not move or zoom the map');
+    const headingVisible = await page.locator('#detail-title').evaluate(heading=>{
+      const h=heading.getBoundingClientRect(),p=document.getElementById('details').getBoundingClientRect();
+      return h.top>=p.top && h.bottom<=p.bottom;
+    });
+    assert.ok(headingVisible,'The new issue title is visible at the top');
+  }
+});

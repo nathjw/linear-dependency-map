@@ -68,3 +68,47 @@ test('incrementally merged dependency scopes retain context, cycles, readiness a
     }
   }
 });
+
+test('older context arriving after a newer primary cannot close a reopened blocker', async () => {
+  const {SnapshotCache, projectSnapshots} = await snapshotModule;
+  const fresh = structuredClone(fixture('no-milestone').cases[0].expected);
+  fresh.nodes = fresh.nodes.filter(n => ['a','b'].includes(n.id));
+  fresh.edges = [{id:'a->b',source:'a',target:'b',relationIds:['ab']}];
+  fresh.meta.fetchedAt = fresh.meta.lastSuccessfulAt = '2026-12-09T12:00:00Z';
+  for (const n of fresh.nodes) {
+    n.issue.state = {id:'unstarted',name:'Todo',type:'unstarted',color:'#cccccc'};
+    n.issue.updatedAt = '2026-12-09T11:59:00Z';
+  }
+  const old = structuredClone(fresh);
+  old.meta.fetchedAt = old.meta.lastSuccessfulAt = '2026-12-09T10:00:00Z';
+  old.nodes[0].issue.updatedAt = '2026-12-09T09:59:00Z';
+  old.nodes[0].issue.state = {id:'completed',name:'Done',type:'completed',color:'#cccccc'};
+  const selection = ids => ({...fresh.selection,milestones:{mode:'explicit',ids,includeNoMilestone:false}});
+  const newerPrimary = projectSnapshots([fresh],selection(['m1']));
+  const olderContext = projectSnapshots([old],selection(['m2']));
+  assert.equal(olderContext.nodes.find(n=>n.id==='b').readiness.status,'clear');
+  const laterFetch = structuredClone(olderContext);
+  laterFetch.meta.fetchedAt = laterFetch.meta.lastSuccessfulAt = '2026-12-09T13:00:00Z';
+  for (const order of [[newerPrimary,olderContext],[olderContext,newerPrimary],[newerPrimary,laterFetch]]) {
+    const cache = new SnapshotCache();
+    cache.add(order[0]);
+    const merged = cache.project(selection(['m1','m2']),undefined,order[1]);
+    assert.equal(merged.nodes.find(n=>n.id==='a').issue.state.type,'unstarted');
+    assert.equal(merged.nodes.find(n=>n.id==='b').readiness.status,'blocked');
+    assert.deepEqual(merged.longestChain.nodeIds,['a','b']);
+    assert.equal(merged.longestChain.length,2);
+    cache.add(order[1]);
+    assert.deepEqual(cache.project(selection(['m1','m2'])),merged,'Later toggles retain the fresher evidence');
+  }
+});
+
+test('older scope enumeration arriving last cannot restore removed membership', async () => {
+  const {SnapshotCache} = await snapshotModule, cache = new SnapshotCache();
+  const old = structuredClone(fixture('no-milestone').cases[0].expected);
+  const fresh = structuredClone(old);
+  old.meta.fetchedAt = old.meta.lastSuccessfulAt = '2026-12-09T10:00:00Z';
+  fresh.meta.fetchedAt = fresh.meta.lastSuccessfulAt = '2026-12-09T12:00:00Z';
+  fresh.nodes=[]; fresh.edges=[];
+  cache.add(fresh); cache.add(old);
+  assert.deepEqual(cache.project(fresh.selection).nodes,[]);
+});

@@ -8,6 +8,7 @@ const matches = (milestones, id) => milestones.mode === "all" || (id == null ? m
 const terminal = node => ["completed", "canceled"].includes(node.issue?.state.type);
 const known = type => ["triage", "backlog", "unstarted", "started"].includes(type);
 const sorted = values => [...new Set(values)].sort();
+const timestamp = value => Date.parse(value) || 0;
 
 export class SnapshotCache {
   entries = [];
@@ -37,7 +38,10 @@ export class SnapshotCache {
 // Rebuild the selected graph from cached evidence. Retain isolated primary
 // issues and only edges touching primary issues, exactly as the Go builder does.
 export function projectSnapshots(sources, selection, review = {stateIdsByTeam: {}}) {
-  const relevant = sources.filter(s => sameProject(s.selection, selection));
+  // A server-cache response can arrive after a fresh load while containing
+  // older evidence. Order enumerations by fetch time, never response order.
+  const relevant = sources.filter(s => sameProject(s.selection, selection))
+    .sort((a, b) => timestamp(a.meta.fetchedAt) - timestamp(b.meta.fetchedAt));
   if (!relevant.length) throw new Error("No cached issues are available for this project.");
   // The latest enumeration of a milestone replaces older membership, including
   // deleted or moved issues. An empty milestone is still an enumerated scope.
@@ -48,7 +52,10 @@ export function projectSnapshots(sources, selection, review = {stateIdsByTeam: {
   }
   const primary = new Set(), nodes = new Map(), edges = new Map();
   for (const s of relevant) for (const n of s.nodes) {
-    nodes.set(n.id, clone(n));
+    const previous = nodes.get(n.id);
+    // updatedAt identifies the issue version independently of when each scope
+    // was fetched. Equal versions use the later fetch (the sources are sorted).
+    if (!previous?.issue || !n.issue || timestamp(n.issue.updatedAt) >= timestamp(previous.issue.updatedAt)) nodes.set(n.id, clone(n));
     if (n.scope === "primary" && owners.get(n.issue.milestoneId) === s && matches(selection.milestones, n.issue.milestoneId)) primary.add(n.id);
   }
   for (const id of primary) {
@@ -61,7 +68,9 @@ export function projectSnapshots(sources, selection, review = {stateIdsByTeam: {
   }
   const kept = new Set(primary);
   for (const e of edges.values()) { kept.add(e.source); kept.add(e.target); }
-  const used = relevant.filter(s => s === relevant.at(-1) || [...owners.values()].includes(s));
+  // Retain conservative metadata from every contributing scope, including an
+  // older partial response and issue versions retained from older fetches.
+  const used = relevant;
   const meta = clone(used[0].meta);
   meta.fetchedAt = used.map(s => s.meta.fetchedAt).sort((a, b) => new Date(a) - new Date(b))[0];
   meta.lastSuccessfulAt = used.every(s => s.meta.lastSuccessfulAt) ? used.map(s => s.meta.lastSuccessfulAt).sort((a, b) => new Date(a) - new Date(b))[0] : null;

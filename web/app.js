@@ -403,6 +403,7 @@ const reasonLabels = {incomplete_data: "Dependency evidence is incomplete", unkn
 let detailSnapshot, detailId, detailStale;
 function renderDetails() {
   const node = state.snapshot?.nodes.find(n => n.id === state.pinnedIssueId);
+  if (detailId !== (node?.id ?? null)) $("details").scrollTop = 0;
   if (!node) {
     detailId = null;
     const heading = textElement("h2", "Issue details"); heading.id = "detail-title"; heading.tabIndex = -1;
