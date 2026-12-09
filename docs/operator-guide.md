@@ -131,10 +131,13 @@ milestone key include only displayed issues. Hiding issues does not change
 readiness or dependency analysis; hidden prerequisites still appear in details,
 labelled as hidden, so blockers are not mistaken for missing dependencies.
 
-Arrows mean **blocker → blocked issue**. Hover or focus a card for direct red
-incoming blockers and blue outgoing unblocks; click/Enter selects an issue in
-the right sidebar. Selecting a card keeps the map position, zoom and
-other cards unchanged. An 8px left stripe summarises issue state; the **Workflow**
+Arrows mean **prerequisite → dependent**. Click/Enter selects an issue in
+the right sidebar and highlights its unfinished upstream prerequisites in red,
+including prerequisites of prerequisites. Direct dependents stay blue.
+**Focus view** fades unrelated issues and completed prerequisites. With focus off,
+completed links in the selected chain become bold, neutral dashed lines. Selecting
+a card keeps the map position, zoom and other cards unchanged. An 8px left stripe
+summarises issue state; the **Workflow**
 and **Dependencies** fields show the raw workflow name and dependency evidence
 independently. Blue active/review cards can still have amber **Blocked · N** locks.
 Green means queued work with clear dependencies in complete analysis, without
@@ -232,7 +235,8 @@ Ctrl-C cancels the command if it cannot be completed.
 | Port occupied / no browser opens | Choose another `--port` or `--port 0`; open the printed URL manually. |
 
 For an offline installation check, run
-`ldm serve --fixture reference --no-open`. This uses embedded demonstration data,
+`ldm serve --fixture --no-open` for the fictional parcel tracking showcase
+(or `--fixture NAME` for another example). This uses embedded demonstration data,
 touches neither credentials nor persisted preferences, and makes no Linear calls.
 `ldm help` lists other fixtures. It is not evidence of a working live key.
 

@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const ns = "http://www.w3.org/2000/svg";
 const labels = {done: "Done", canceled: "Cancelled", review: "In review", in_progress: "In progress",
   startable: "Ready", blocked: "Blocked", attention: "Needs attention", unknown: "Unknown"};
-const colours = {muted: "#6e7681", incoming: "#ff9187", outgoing: "#6ecbff", cycle: "#db61a2"};
+const colours = {muted: "#6e7681", incoming: "#ff9187", outgoing: "#6ecbff", satisfied: "#adbbcc", cycle: "#db61a2"};
 // A stable ID-based colour does not change when milestones are filtered/reordered.
 export function milestoneColour(id) {
   if (id == null) return "#8b949e";
@@ -385,32 +385,53 @@ class DependencyMap {
     // clearing must not revive the neighbourhood or its focus dimming.
     const active = this.state.pinnedIssueId;
     const prerequisites = new Set(), dependents = new Set();
+    const incomingEdges = new Map(), chainEdges = new Set();
     const focusing = Boolean(active && this.state.view.focusView);
     for (const edge of this.snapshot.edges) {
+      if (!incomingEdges.has(edge.target)) incomingEdges.set(edge.target, []);
+      incomingEdges.get(edge.target).push(edge);
+      if (active && edge.source === active) dependents.add(edge.target);
+    }
+    // Walk upstream once per node, including completed links, so diamonds and
+    // cycles retain every connection without looping or following descendants.
+    const visited = new Set(active ? [active] : []), pending = active ? [active] : [];
+    while (pending.length) {
+      for (const edge of incomingEdges.get(pending.pop()) || []) {
+        chainEdges.add(edge.id);
+        prerequisites.add(edge.source);
+        if (!visited.has(edge.source)) {
+          visited.add(edge.source); pending.push(edge.source);
+        }
+      }
+    }
+    for (const edge of this.snapshot.edges) {
       const path = this.paths.get(edge.id); if (!path) continue;
-      const incoming = active && edge.target === active, outgoing = active && edge.source === active;
-      if (incoming) prerequisites.add(edge.source);
-      if (outgoing) dependents.add(edge.target);
-      const kind = incoming ? "incoming" : outgoing ? "outgoing" : this.cycleEdges.has(edge.id) ? "cycle" : "muted";
+      const outgoing = active && edge.source === active;
+      // A cycle can return to the selection. Keep its direct outgoing links
+      // blue, with the existing incoming treatment for a selected self-loop.
+      const incoming = chainEdges.has(edge.id) && (!outgoing || edge.target === active);
+      const done = this.completed?.has(edge.source);
+      const kind = (incoming || outgoing) && done ? (focusing ? "muted" : "satisfied") :
+        incoming ? "incoming" : outgoing ? "outgoing" : this.cycleEdges.has(edge.id) ? "cycle" : "muted";
       path.dataset.highlight = kind;
       path.setAttribute("marker-end", `url(#arrow-${kind})`);
-      path.classList.toggle("focus-dimmed", focusing && !incoming && !outgoing);
+      path.classList.toggle("focus-dimmed", focusing && (done || (!incoming && !outgoing)));
     }
     const matches = new Set(this.state.matchingIds), searching = Boolean(this.state.query.trim());
     for (const [id, card] of this.cards) {
       card.classList.toggle("dimmed", searching && !matches.has(id));
       card.classList.toggle("search-match", searching && matches.has(id));
       const incoming = prerequisites.has(id), outgoing = dependents.has(id);
-      const role = id === active ? "selected" : incoming && outgoing ? "both" : incoming ? "incoming" : outgoing ? "outgoing" : "none";
       const done = this.completed?.has(id);
+      const role = id === active ? "selected" : incoming && done ? "satisfied" : incoming && outgoing ? "both" : incoming ? "incoming" : outgoing ? "outgoing" : "none";
       const label = role === "selected" ? "Selected" : role === "both" ? "Prerequisite + dependent" :
-        role === "incoming" ? `Prerequisite${done ? " · Done / satisfied" : ""}` : role === "outgoing" ? "Depends on selection" : "";
+        role === "satisfied" ? "Prerequisite · Done / satisfied" : role === "incoming" ? "Prerequisite" : role === "outgoing" ? "Depends on selection" : "";
       card.dataset.relation = role;
       card.querySelector(".relationship-label").textContent = label;
       const description = role === "both" ? "Prerequisite of selection and depends on selection." :
-        role === "none" && active ? "No direct relationship to selection in the visible graph." : label;
+        role === "none" && active ? "Outside the selection's prerequisite chain and direct dependents in the visible graph." : label;
       card.setAttribute("aria-label", `${card.title}${description ? `. ${description}` : ""}`);
-      card.classList.toggle("focus-dimmed", focusing && role === "none");
+      card.classList.toggle("focus-dimmed", focusing && (role === "none" || role === "satisfied"));
       card.setAttribute("aria-pressed", String(id === this.state.pinnedIssueId));
     }
     if (this.searchNotice) this.searchNotice.hidden = !searching || matches.size > 0;

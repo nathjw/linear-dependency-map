@@ -3,8 +3,10 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -46,7 +48,7 @@ func TestCommandHelp(t *testing.T) {
 		{[]string{"auth", "--help"}, []string{"ldm auth [command]", "never as arguments"}},
 		{[]string{"auth", "set", "-h"}, []string{"ldm auth set", "Read permission", "existing credential"}},
 		{[]string{"help", "auth", "clear"}, []string{"ldm auth clear", "does not revoke", "Restart"}},
-		{[]string{"serve", "--help"}, []string{"-p, --port int", "default 8787", "--no-open", "--fixture", "Ctrl-C", strings.Join(fixtures.Names(), ", ")}},
+		{[]string{"serve", "--help"}, []string{"-p, --port int", "default 8787", "--no-open", "--fixture", "Ctrl-C", "name defaults to showcase", strings.Join(fixtures.Names(), ", ")}},
 		{[]string{"help", "serve"}, []string{"ldm serve --port 0 --no-open", "Available fixtures:"}},
 		{[]string{"completion"}, []string{"bash", "zsh", "fish", "powershell"}},
 		{[]string{"completion", "bash", "--help"}, []string{"source <(ldm completion bash)"}},
@@ -88,7 +90,6 @@ func TestCommandErrorsAreActionableAndRedacted(t *testing.T) {
 		{[]string{"serve", "--help=" + secret}, "--help requires a valid bool"},
 		{[]string{"serve", "--fixture", secret}, "--fixture must be one of:"},
 		{[]string{"serve", "--fixture="}, "--fixture must be one of:"},
-		{[]string{"serve", "--fixture"}, "--fixture requires a value"},
 		{[]string{"serve", "--credential=" + secret}, "unknown or malformed option"},
 		{[]string{"serve", secret, "--no-open"}, "does not accept positional arguments"},
 		{[]string{"completion", secret}, "unknown command"},
@@ -215,5 +216,54 @@ func TestServeShortPortAndCancellation(t *testing.T) {
 		}
 	case <-time.After(8 * time.Second):
 		t.Fatal("shutdown timed out")
+	}
+}
+
+func TestServeDefaultFixture(t *testing.T) {
+	for _, args := range [][]string{
+		{"serve", "--fixture", "-p0", "--no-open"},
+		{"serve", "-p0", "--no-open", "--fixture"},
+		{"serve", "--fixture", "showcase", "-p0", "--no-open"},
+		{"serve", "--fixture=showcase", "-p0", "--no-open"},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			output := &capture{urls: make(chan string, 1)}
+			app := commandTestApp(t, output)
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			done := make(chan error, 1)
+			go func() { done <- app.run(ctx, args) }()
+			select {
+			case url := <-output.urls:
+				client := &http.Client{Timeout: 2 * time.Second}
+				response, err := client.Get(url + "/api/v1/demo")
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer response.Body.Close()
+				var demo struct {
+					Name string `json:"name"`
+				}
+				if err := json.NewDecoder(response.Body).Decode(&demo); err != nil {
+					t.Fatal(err)
+				}
+				if response.StatusCode != http.StatusOK || demo.Name != "showcase" {
+					t.Fatalf("wrong default fixture: %+v", demo)
+				}
+			case err := <-done:
+				t.Fatalf("startup failed: %v", err)
+			case <-time.After(5 * time.Second):
+				t.Fatal("startup timed out")
+			}
+			cancel()
+			select {
+			case err := <-done:
+				if err != nil {
+					t.Fatal(err)
+				}
+			case <-time.After(8 * time.Second):
+				t.Fatal("shutdown timed out")
+			}
+		})
 	}
 }

@@ -1,0 +1,2417 @@
+{
+  "fixtureVersion": "ldm.fixture.v1",
+  "name": "showcase",
+  "description": "Fictional parcel tracking rollout: select SHIP-104 to trace a branching prerequisite chain with active and completed work. Toggle Focus view to compare solid blockers and bold dashed done links. Enable external context and cancelled issues to explore attention states; SHIP-124 and SHIP-125 form a cycle.",
+  "catalog": {
+    "identity": {
+      "user": {
+        "id": "showcase-user",
+        "name": "Alex Morgan"
+      },
+      "workspace": {
+        "id": "showcase-workspace",
+        "name": "Northstar Logistics (demo)"
+      }
+    },
+    "teams": [
+      {
+        "id": "shipping",
+        "key": "SHIP",
+        "name": "Shipment Experience (demo)"
+      },
+      {
+        "id": "partners",
+        "key": "PART",
+        "name": "Partner Platform (demo)"
+      }
+    ],
+    "projects": [
+      {
+        "id": "tracking",
+        "name": "Parcel tracking rollout (demo)",
+        "teamIds": [
+          "shipping"
+        ]
+      },
+      {
+        "id": "partner-services",
+        "name": "Carrier services (demo)",
+        "teamIds": [
+          "partners"
+        ]
+      }
+    ],
+    "milestones": [
+      {
+        "id": "m1",
+        "name": "Event foundation",
+        "projectId": "tracking",
+        "sortOrder": 0
+      },
+      {
+        "id": "m2",
+        "name": "Carrier integration",
+        "projectId": "tracking",
+        "sortOrder": 1
+      },
+      {
+        "id": "m3",
+        "name": "Tracking experience",
+        "projectId": "tracking",
+        "sortOrder": 2
+      },
+      {
+        "id": "m4",
+        "name": "Customer notifications",
+        "projectId": "tracking",
+        "sortOrder": 3
+      },
+      {
+        "id": "m5",
+        "name": "Delivery intelligence",
+        "projectId": "tracking",
+        "sortOrder": 4
+      },
+      {
+        "id": "m6",
+        "name": "Reliability and operations",
+        "projectId": "tracking",
+        "sortOrder": 5
+      },
+      {
+        "id": "m7",
+        "name": "Launch readiness",
+        "projectId": "tracking",
+        "sortOrder": 6
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "Parcel tracking rollout",
+      "input": {
+        "meta": {
+          "contractVersion": "ldm.v1",
+          "source": "fixture",
+          "fetchedAt": "2026-12-09T00:00:00Z",
+          "lastSuccessfulAt": "2026-12-09T00:00:00Z",
+          "stale": false,
+          "completeness": {
+            "issues": true,
+            "relations": true,
+            "endpoints": true
+          },
+          "warnings": []
+        },
+        "identity": {
+          "user": {
+            "id": "showcase-user",
+            "name": "Alex Morgan"
+          },
+          "workspace": {
+            "id": "showcase-workspace",
+            "name": "Northstar Logistics (demo)"
+          }
+        },
+        "selection": {
+          "teamId": "shipping",
+          "projectId": "tracking",
+          "milestones": {
+            "mode": "all",
+            "ids": [],
+            "includeNoMilestone": true
+          }
+        },
+        "issues": [
+          {
+            "id": "ship-01",
+            "identifier": "SHIP-101",
+            "title": "Agree on the shipment event schema",
+            "url": "https://linear.app/demo/issue/SHIP-101",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m1",
+            "state": {
+              "id": "completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#c4b5fd"
+            },
+            "assignee": {
+              "id": "sam",
+              "name": "Sam Rivera"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-02",
+            "identifier": "SHIP-102",
+            "title": "Persist carrier events with replay support",
+            "url": "https://linear.app/demo/issue/SHIP-102",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m1",
+            "state": {
+              "id": "started",
+              "name": "In Progress",
+              "type": "started",
+              "color": "#83b7ff"
+            },
+            "assignee": {
+              "id": "jordan",
+              "name": "Jordan Chen"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-03",
+            "identifier": "SHIP-103",
+            "title": "Normalize carrier status updates",
+            "url": "https://linear.app/demo/issue/SHIP-103",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m2",
+            "state": {
+              "id": "review",
+              "name": "In Review",
+              "type": "started",
+              "color": "#83b7ff"
+            },
+            "assignee": {
+              "id": "alex",
+              "name": "Alex Morgan"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-04",
+            "identifier": "SHIP-104",
+            "title": "Build the parcel activity timeline",
+            "url": "https://linear.app/demo/issue/SHIP-104",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m3",
+            "state": {
+              "id": "backlog",
+              "name": "Backlog",
+              "type": "backlog",
+              "color": "#8b949e"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-05",
+            "identifier": "SHIP-105",
+            "title": "Publish sample carrier event contracts",
+            "url": "https://linear.app/demo/issue/SHIP-105",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m1",
+            "state": {
+              "id": "completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#c4b5fd"
+            },
+            "assignee": {
+              "id": "jordan",
+              "name": "Jordan Chen"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-06",
+            "identifier": "SHIP-106",
+            "title": "Poll carriers that cannot send webhooks",
+            "url": "https://linear.app/demo/issue/SHIP-106",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m2",
+            "state": {
+              "id": "unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "alex",
+              "name": "Alex Morgan"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-07",
+            "identifier": "SHIP-107",
+            "title": "Approve the tracking timeline prototype",
+            "url": "https://linear.app/demo/issue/SHIP-107",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m3",
+            "state": {
+              "id": "completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#c4b5fd"
+            },
+            "assignee": {
+              "id": "sam",
+              "name": "Sam Rivera"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-08",
+            "identifier": "SHIP-108",
+            "title": "Verify incoming carrier webhook signatures",
+            "url": "https://linear.app/demo/issue/SHIP-108",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m2",
+            "state": {
+              "id": "started",
+              "name": "In Progress",
+              "type": "started",
+              "color": "#83b7ff"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-09",
+            "identifier": "SHIP-109",
+            "title": "Register sandbox callback endpoints",
+            "url": "https://linear.app/demo/issue/SHIP-109",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m2",
+            "state": {
+              "id": "completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#c4b5fd"
+            },
+            "assignee": {
+              "id": "alex",
+              "name": "Alex Morgan"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-10",
+            "identifier": "SHIP-110",
+            "title": "Store delivery notification subscriptions",
+            "url": "https://linear.app/demo/issue/SHIP-110",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m4",
+            "state": {
+              "id": "started",
+              "name": "In Progress",
+              "type": "started",
+              "color": "#83b7ff"
+            },
+            "assignee": {
+              "id": "sam",
+              "name": "Sam Rivera"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-11",
+            "identifier": "SHIP-111",
+            "title": "Send delayed parcel notifications",
+            "url": "https://linear.app/demo/issue/SHIP-111",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m4",
+            "state": {
+              "id": "backlog",
+              "name": "Backlog",
+              "type": "backlog",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "jordan",
+              "name": "Jordan Chen"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-12",
+            "identifier": "SHIP-112",
+            "title": "Calculate estimated delivery windows",
+            "url": "https://linear.app/demo/issue/SHIP-112",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m5",
+            "state": {
+              "id": "unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#8b949e"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-13",
+            "identifier": "SHIP-113",
+            "title": "Confirm the forecasting provider contract",
+            "url": "https://linear.app/demo/issue/SHIP-113",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m5",
+            "state": {
+              "id": "waiting_partner",
+              "name": "Awaiting partner",
+              "type": "waiting_partner",
+              "color": "#f2cc60"
+            },
+            "assignee": {
+              "id": "sam",
+              "name": "Sam Rivera"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-14",
+            "identifier": "SHIP-114",
+            "title": "Expose the customer tracking API",
+            "url": "https://linear.app/demo/issue/SHIP-114",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m3",
+            "state": {
+              "id": "unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "jordan",
+              "name": "Jordan Chen"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-15",
+            "identifier": "SHIP-115",
+            "title": "Adapt the retired carrier status feed",
+            "url": "https://linear.app/demo/issue/SHIP-115",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m2",
+            "state": {
+              "id": "canceled",
+              "name": "Cancelled",
+              "type": "canceled",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "alex",
+              "name": "Alex Morgan"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-16",
+            "identifier": "SHIP-116",
+            "title": "Add a second retry settings screen",
+            "url": "https://linear.app/demo/issue/SHIP-116",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m6",
+            "state": {
+              "id": "duplicate",
+              "name": "Duplicate",
+              "type": "canceled",
+              "color": "#8b949e"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-17",
+            "identifier": "SHIP-117",
+            "title": "Build the public tracking page",
+            "url": "https://linear.app/demo/issue/SHIP-117",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m3",
+            "state": {
+              "id": "backlog",
+              "name": "Backlog",
+              "type": "backlog",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "jordan",
+              "name": "Jordan Chen"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-18",
+            "identifier": "SHIP-118",
+            "title": "Draft delivery email templates",
+            "url": "https://linear.app/demo/issue/SHIP-118",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m4",
+            "state": {
+              "id": "triage",
+              "name": "Triage",
+              "type": "triage",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "alex",
+              "name": "Alex Morgan"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-19",
+            "identifier": "SHIP-119",
+            "title": "Check keyboard and screen reader navigation",
+            "url": "https://linear.app/demo/issue/SHIP-119",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m3",
+            "state": {
+              "id": "backlog",
+              "name": "Backlog",
+              "type": "backlog",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "sam",
+              "name": "Sam Rivera"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-20",
+            "identifier": "SHIP-120",
+            "title": "Review event ingestion dashboards",
+            "url": "https://linear.app/demo/issue/SHIP-120",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m6",
+            "state": {
+              "id": "review",
+              "name": "In Review",
+              "type": "started",
+              "color": "#83b7ff"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-21",
+            "identifier": "SHIP-121",
+            "title": "Alert on delayed carrier updates",
+            "url": "https://linear.app/demo/issue/SHIP-121",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m6",
+            "state": {
+              "id": "backlog",
+              "name": "Backlog",
+              "type": "backlog",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "alex",
+              "name": "Alex Morgan"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-22",
+            "identifier": "SHIP-122",
+            "title": "Launch tracking to the pilot customers",
+            "url": "https://linear.app/demo/issue/SHIP-122",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m7",
+            "state": {
+              "id": "backlog",
+              "name": "Backlog",
+              "type": "backlog",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "sam",
+              "name": "Sam Rivera"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-23",
+            "identifier": "SHIP-123",
+            "title": "Write the support escalation runbook",
+            "url": "https://linear.app/demo/issue/SHIP-123",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m7",
+            "state": {
+              "id": "unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "jordan",
+              "name": "Jordan Chen"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-24",
+            "identifier": "SHIP-124",
+            "title": "Agree regional delivery cutoff schedules",
+            "url": "https://linear.app/demo/issue/SHIP-124",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m5",
+            "state": {
+              "id": "started",
+              "name": "In Progress",
+              "type": "started",
+              "color": "#83b7ff"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-25",
+            "identifier": "SHIP-125",
+            "title": "Set regional retry and cutoff budgets",
+            "url": "https://linear.app/demo/issue/SHIP-125",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m6",
+            "state": {
+              "id": "backlog",
+              "name": "Backlog",
+              "type": "backlog",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "sam",
+              "name": "Sam Rivera"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-26",
+            "identifier": "SHIP-126",
+            "title": "Handle weekend routing exceptions",
+            "url": "https://linear.app/demo/issue/SHIP-126",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": "m5",
+            "state": {
+              "id": "backlog",
+              "name": "Backlog",
+              "type": "backlog",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "jordan",
+              "name": "Jordan Chen"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-27",
+            "identifier": "SHIP-127",
+            "title": "Seed representative load test shipments",
+            "url": "https://linear.app/demo/issue/SHIP-127",
+            "teamId": "shipping",
+            "projectId": "tracking",
+            "milestoneId": null,
+            "state": {
+              "id": "completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#c4b5fd"
+            },
+            "assignee": {
+              "id": "alex",
+              "name": "Alex Morgan"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-28",
+            "identifier": "PART-128",
+            "title": "Raise the carrier sandbox request quota",
+            "url": "https://linear.app/demo/issue/PART-128",
+            "teamId": "partners",
+            "projectId": "partner-services",
+            "milestoneId": null,
+            "state": {
+              "id": "started",
+              "name": "In Progress",
+              "type": "started",
+              "color": "#83b7ff"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-29",
+            "identifier": "PART-129",
+            "title": "Approve notification data retention",
+            "url": "https://linear.app/demo/issue/PART-129",
+            "teamId": "partners",
+            "projectId": "partner-services",
+            "milestoneId": null,
+            "state": {
+              "id": "completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#c4b5fd"
+            },
+            "assignee": {
+              "id": "jordan",
+              "name": "Jordan Chen"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "ship-30",
+            "identifier": "PART-130",
+            "title": "Train partner support for the pilot",
+            "url": "https://linear.app/demo/issue/PART-130",
+            "teamId": "partners",
+            "projectId": "partner-services",
+            "milestoneId": null,
+            "state": {
+              "id": "backlog",
+              "name": "Backlog",
+              "type": "backlog",
+              "color": "#8b949e"
+            },
+            "assignee": {
+              "id": "alex",
+              "name": "Alex Morgan"
+            },
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          }
+        ],
+        "relations": [
+          {
+            "id": "blocks-01-02",
+            "type": "blocks",
+            "issueId": "ship-01",
+            "relatedIssueId": "ship-02",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-02-03",
+            "type": "blocks",
+            "issueId": "ship-02",
+            "relatedIssueId": "ship-03",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-05-03",
+            "type": "blocks",
+            "issueId": "ship-05",
+            "relatedIssueId": "ship-03",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-03-04",
+            "type": "blocks",
+            "issueId": "ship-03",
+            "relatedIssueId": "ship-04",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-06-04",
+            "type": "blocks",
+            "issueId": "ship-06",
+            "relatedIssueId": "ship-04",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-07-04",
+            "type": "blocks",
+            "issueId": "ship-07",
+            "relatedIssueId": "ship-04",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-08-06",
+            "type": "blocks",
+            "issueId": "ship-08",
+            "relatedIssueId": "ship-06",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-28-06",
+            "type": "blocks",
+            "issueId": "ship-28",
+            "relatedIssueId": "ship-06",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-05-07",
+            "type": "blocks",
+            "issueId": "ship-05",
+            "relatedIssueId": "ship-07",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-09-08",
+            "type": "blocks",
+            "issueId": "ship-09",
+            "relatedIssueId": "ship-08",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-03-10",
+            "type": "blocks",
+            "issueId": "ship-03",
+            "relatedIssueId": "ship-10",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-29-10",
+            "type": "blocks",
+            "issueId": "ship-29",
+            "relatedIssueId": "ship-10",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-10-11",
+            "type": "blocks",
+            "issueId": "ship-10",
+            "relatedIssueId": "ship-11",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-04-11",
+            "type": "blocks",
+            "issueId": "ship-04",
+            "relatedIssueId": "ship-11",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-04-12",
+            "type": "blocks",
+            "issueId": "ship-04",
+            "relatedIssueId": "ship-12",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-13-12",
+            "type": "blocks",
+            "issueId": "ship-13",
+            "relatedIssueId": "ship-12",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-04-14",
+            "type": "blocks",
+            "issueId": "ship-04",
+            "relatedIssueId": "ship-14",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-15-14",
+            "type": "blocks",
+            "issueId": "ship-15",
+            "relatedIssueId": "ship-14",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-14-17",
+            "type": "blocks",
+            "issueId": "ship-14",
+            "relatedIssueId": "ship-17",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-07-17",
+            "type": "blocks",
+            "issueId": "ship-07",
+            "relatedIssueId": "ship-17",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-04-17",
+            "type": "blocks",
+            "issueId": "ship-04",
+            "relatedIssueId": "ship-17",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-17-19",
+            "type": "blocks",
+            "issueId": "ship-17",
+            "relatedIssueId": "ship-19",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-02-20",
+            "type": "blocks",
+            "issueId": "ship-02",
+            "relatedIssueId": "ship-20",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-20-21",
+            "type": "blocks",
+            "issueId": "ship-20",
+            "relatedIssueId": "ship-21",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-11-22",
+            "type": "blocks",
+            "issueId": "ship-11",
+            "relatedIssueId": "ship-22",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-19-22",
+            "type": "blocks",
+            "issueId": "ship-19",
+            "relatedIssueId": "ship-22",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-21-22",
+            "type": "blocks",
+            "issueId": "ship-21",
+            "relatedIssueId": "ship-22",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-23-22",
+            "type": "blocks",
+            "issueId": "ship-23",
+            "relatedIssueId": "ship-22",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-25-24",
+            "type": "blocks",
+            "issueId": "ship-25",
+            "relatedIssueId": "ship-24",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-24-25",
+            "type": "blocks",
+            "issueId": "ship-24",
+            "relatedIssueId": "ship-25",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-25-26",
+            "type": "blocks",
+            "issueId": "ship-25",
+            "relatedIssueId": "ship-26",
+            "observedVia": "relations"
+          },
+          {
+            "id": "blocks-22-30",
+            "type": "blocks",
+            "issueId": "ship-22",
+            "relatedIssueId": "ship-30",
+            "observedVia": "relations"
+          }
+        ],
+        "unavailable": [],
+        "review": {
+          "stateIdsByTeam": {}
+        }
+      },
+      "expected": {
+        "meta": {
+          "contractVersion": "ldm.v1",
+          "source": "fixture",
+          "fetchedAt": "2026-12-09T00:00:00Z",
+          "lastSuccessfulAt": "2026-12-09T00:00:00Z",
+          "stale": false,
+          "completeness": {
+            "issues": true,
+            "relations": true,
+            "endpoints": true
+          },
+          "warnings": []
+        },
+        "selection": {
+          "teamId": "shipping",
+          "projectId": "tracking",
+          "milestones": {
+            "mode": "all",
+            "ids": [],
+            "includeNoMilestone": true
+          }
+        },
+        "nodes": [
+          {
+            "id": "ship-01",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-01",
+              "identifier": "SHIP-101",
+              "title": "Agree on the shipment event schema",
+              "url": "https://linear.app/demo/issue/SHIP-101",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m1",
+              "state": {
+                "id": "completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#c4b5fd"
+              },
+              "assignee": {
+                "id": "sam",
+                "name": "Sam Rivera"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "ship-02",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-02",
+              "identifier": "SHIP-102",
+              "title": "Persist carrier events with replay support",
+              "url": "https://linear.app/demo/issue/SHIP-102",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m1",
+              "state": {
+                "id": "started",
+                "name": "In Progress",
+                "type": "started",
+                "color": "#83b7ff"
+              },
+              "assignee": {
+                "id": "jordan",
+                "name": "Jordan Chen"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "in_progress"
+          },
+          {
+            "id": "ship-03",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-03",
+              "identifier": "SHIP-103",
+              "title": "Normalize carrier status updates",
+              "url": "https://linear.app/demo/issue/SHIP-103",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m2",
+              "state": {
+                "id": "review",
+                "name": "In Review",
+                "type": "started",
+                "color": "#83b7ff"
+              },
+              "assignee": {
+                "id": "alex",
+                "name": "Alex Morgan"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-02"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "review"
+          },
+          {
+            "id": "ship-04",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-04",
+              "identifier": "SHIP-104",
+              "title": "Build the parcel activity timeline",
+              "url": "https://linear.app/demo/issue/SHIP-104",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m3",
+              "state": {
+                "id": "backlog",
+                "name": "Backlog",
+                "type": "backlog",
+                "color": "#8b949e"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-03",
+                "ship-06"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "ship-05",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-05",
+              "identifier": "SHIP-105",
+              "title": "Publish sample carrier event contracts",
+              "url": "https://linear.app/demo/issue/SHIP-105",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m1",
+              "state": {
+                "id": "completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#c4b5fd"
+              },
+              "assignee": {
+                "id": "jordan",
+                "name": "Jordan Chen"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "ship-06",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-06",
+              "identifier": "SHIP-106",
+              "title": "Poll carriers that cannot send webhooks",
+              "url": "https://linear.app/demo/issue/SHIP-106",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m2",
+              "state": {
+                "id": "unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "alex",
+                "name": "Alex Morgan"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-08",
+                "ship-28"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "ship-07",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-07",
+              "identifier": "SHIP-107",
+              "title": "Approve the tracking timeline prototype",
+              "url": "https://linear.app/demo/issue/SHIP-107",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m3",
+              "state": {
+                "id": "completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#c4b5fd"
+              },
+              "assignee": {
+                "id": "sam",
+                "name": "Sam Rivera"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "ship-08",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-08",
+              "identifier": "SHIP-108",
+              "title": "Verify incoming carrier webhook signatures",
+              "url": "https://linear.app/demo/issue/SHIP-108",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m2",
+              "state": {
+                "id": "started",
+                "name": "In Progress",
+                "type": "started",
+                "color": "#83b7ff"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "in_progress"
+          },
+          {
+            "id": "ship-09",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-09",
+              "identifier": "SHIP-109",
+              "title": "Register sandbox callback endpoints",
+              "url": "https://linear.app/demo/issue/SHIP-109",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m2",
+              "state": {
+                "id": "completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#c4b5fd"
+              },
+              "assignee": {
+                "id": "alex",
+                "name": "Alex Morgan"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "ship-10",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-10",
+              "identifier": "SHIP-110",
+              "title": "Store delivery notification subscriptions",
+              "url": "https://linear.app/demo/issue/SHIP-110",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m4",
+              "state": {
+                "id": "started",
+                "name": "In Progress",
+                "type": "started",
+                "color": "#83b7ff"
+              },
+              "assignee": {
+                "id": "sam",
+                "name": "Sam Rivera"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-03"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "in_progress"
+          },
+          {
+            "id": "ship-11",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-11",
+              "identifier": "SHIP-111",
+              "title": "Send delayed parcel notifications",
+              "url": "https://linear.app/demo/issue/SHIP-111",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m4",
+              "state": {
+                "id": "backlog",
+                "name": "Backlog",
+                "type": "backlog",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "jordan",
+                "name": "Jordan Chen"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-04",
+                "ship-10"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "ship-12",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-12",
+              "identifier": "SHIP-112",
+              "title": "Calculate estimated delivery windows",
+              "url": "https://linear.app/demo/issue/SHIP-112",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m5",
+              "state": {
+                "id": "unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#8b949e"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "attention",
+              "blockerIds": [
+                "ship-04"
+              ],
+              "attentionIds": [
+                "ship-13"
+              ],
+              "reasons": [
+                "unknown_blocker"
+              ]
+            },
+            "displayStatus": "attention"
+          },
+          {
+            "id": "ship-13",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-13",
+              "identifier": "SHIP-113",
+              "title": "Confirm the forecasting provider contract",
+              "url": "https://linear.app/demo/issue/SHIP-113",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m5",
+              "state": {
+                "id": "waiting_partner",
+                "name": "Awaiting partner",
+                "type": "waiting_partner",
+                "color": "#f2cc60"
+              },
+              "assignee": {
+                "id": "sam",
+                "name": "Sam Rivera"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "unknown",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": [
+                "unknown_state"
+              ]
+            },
+            "displayStatus": "unknown"
+          },
+          {
+            "id": "ship-14",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-14",
+              "identifier": "SHIP-114",
+              "title": "Expose the customer tracking API",
+              "url": "https://linear.app/demo/issue/SHIP-114",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m3",
+              "state": {
+                "id": "unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "jordan",
+                "name": "Jordan Chen"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "attention",
+              "blockerIds": [
+                "ship-04"
+              ],
+              "attentionIds": [
+                "ship-15"
+              ],
+              "reasons": [
+                "canceled_blocker"
+              ]
+            },
+            "displayStatus": "attention"
+          },
+          {
+            "id": "ship-15",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-15",
+              "identifier": "SHIP-115",
+              "title": "Adapt the retired carrier status feed",
+              "url": "https://linear.app/demo/issue/SHIP-115",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m2",
+              "state": {
+                "id": "canceled",
+                "name": "Cancelled",
+                "type": "canceled",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "alex",
+                "name": "Alex Morgan"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "canceled"
+          },
+          {
+            "id": "ship-16",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-16",
+              "identifier": "SHIP-116",
+              "title": "Add a second retry settings screen",
+              "url": "https://linear.app/demo/issue/SHIP-116",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m6",
+              "state": {
+                "id": "duplicate",
+                "name": "Duplicate",
+                "type": "canceled",
+                "color": "#8b949e"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "canceled"
+          },
+          {
+            "id": "ship-17",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-17",
+              "identifier": "SHIP-117",
+              "title": "Build the public tracking page",
+              "url": "https://linear.app/demo/issue/SHIP-117",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m3",
+              "state": {
+                "id": "backlog",
+                "name": "Backlog",
+                "type": "backlog",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "jordan",
+                "name": "Jordan Chen"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-04",
+                "ship-14"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "ship-18",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-18",
+              "identifier": "SHIP-118",
+              "title": "Draft delivery email templates",
+              "url": "https://linear.app/demo/issue/SHIP-118",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m4",
+              "state": {
+                "id": "triage",
+                "name": "Triage",
+                "type": "triage",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "alex",
+                "name": "Alex Morgan"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "startable"
+          },
+          {
+            "id": "ship-19",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-19",
+              "identifier": "SHIP-119",
+              "title": "Check keyboard and screen reader navigation",
+              "url": "https://linear.app/demo/issue/SHIP-119",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m3",
+              "state": {
+                "id": "backlog",
+                "name": "Backlog",
+                "type": "backlog",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "sam",
+                "name": "Sam Rivera"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-17"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "ship-20",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-20",
+              "identifier": "SHIP-120",
+              "title": "Review event ingestion dashboards",
+              "url": "https://linear.app/demo/issue/SHIP-120",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m6",
+              "state": {
+                "id": "review",
+                "name": "In Review",
+                "type": "started",
+                "color": "#83b7ff"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-02"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "review"
+          },
+          {
+            "id": "ship-21",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-21",
+              "identifier": "SHIP-121",
+              "title": "Alert on delayed carrier updates",
+              "url": "https://linear.app/demo/issue/SHIP-121",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m6",
+              "state": {
+                "id": "backlog",
+                "name": "Backlog",
+                "type": "backlog",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "alex",
+                "name": "Alex Morgan"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-20"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "ship-22",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-22",
+              "identifier": "SHIP-122",
+              "title": "Launch tracking to the pilot customers",
+              "url": "https://linear.app/demo/issue/SHIP-122",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m7",
+              "state": {
+                "id": "backlog",
+                "name": "Backlog",
+                "type": "backlog",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "sam",
+                "name": "Sam Rivera"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-11",
+                "ship-19",
+                "ship-21",
+                "ship-23"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "ship-23",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-23",
+              "identifier": "SHIP-123",
+              "title": "Write the support escalation runbook",
+              "url": "https://linear.app/demo/issue/SHIP-123",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m7",
+              "state": {
+                "id": "unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "jordan",
+                "name": "Jordan Chen"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "startable"
+          },
+          {
+            "id": "ship-24",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-24",
+              "identifier": "SHIP-124",
+              "title": "Agree regional delivery cutoff schedules",
+              "url": "https://linear.app/demo/issue/SHIP-124",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m5",
+              "state": {
+                "id": "started",
+                "name": "In Progress",
+                "type": "started",
+                "color": "#83b7ff"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-25"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "in_progress"
+          },
+          {
+            "id": "ship-25",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-25",
+              "identifier": "SHIP-125",
+              "title": "Set regional retry and cutoff budgets",
+              "url": "https://linear.app/demo/issue/SHIP-125",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m6",
+              "state": {
+                "id": "backlog",
+                "name": "Backlog",
+                "type": "backlog",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "sam",
+                "name": "Sam Rivera"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-24"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "ship-26",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-26",
+              "identifier": "SHIP-126",
+              "title": "Handle weekend routing exceptions",
+              "url": "https://linear.app/demo/issue/SHIP-126",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": "m5",
+              "state": {
+                "id": "backlog",
+                "name": "Backlog",
+                "type": "backlog",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "jordan",
+                "name": "Jordan Chen"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "ship-25"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "ship-27",
+            "scope": "primary",
+            "issue": {
+              "id": "ship-27",
+              "identifier": "SHIP-127",
+              "title": "Seed representative load test shipments",
+              "url": "https://linear.app/demo/issue/SHIP-127",
+              "teamId": "shipping",
+              "projectId": "tracking",
+              "milestoneId": null,
+              "state": {
+                "id": "completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#c4b5fd"
+              },
+              "assignee": {
+                "id": "alex",
+                "name": "Alex Morgan"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "ship-28",
+            "scope": "context",
+            "issue": {
+              "id": "ship-28",
+              "identifier": "PART-128",
+              "title": "Raise the carrier sandbox request quota",
+              "url": "https://linear.app/demo/issue/PART-128",
+              "teamId": "partners",
+              "projectId": "partner-services",
+              "milestoneId": null,
+              "state": {
+                "id": "started",
+                "name": "In Progress",
+                "type": "started",
+                "color": "#83b7ff"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [
+              "project",
+              "team"
+            ],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "in_progress"
+          },
+          {
+            "id": "ship-29",
+            "scope": "context",
+            "issue": {
+              "id": "ship-29",
+              "identifier": "PART-129",
+              "title": "Approve notification data retention",
+              "url": "https://linear.app/demo/issue/PART-129",
+              "teamId": "partners",
+              "projectId": "partner-services",
+              "milestoneId": null,
+              "state": {
+                "id": "completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#c4b5fd"
+              },
+              "assignee": {
+                "id": "jordan",
+                "name": "Jordan Chen"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [
+              "project",
+              "team"
+            ],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "ship-30",
+            "scope": "context",
+            "issue": {
+              "id": "ship-30",
+              "identifier": "PART-130",
+              "title": "Train partner support for the pilot",
+              "url": "https://linear.app/demo/issue/PART-130",
+              "teamId": "partners",
+              "projectId": "partner-services",
+              "milestoneId": null,
+              "state": {
+                "id": "backlog",
+                "name": "Backlog",
+                "type": "backlog",
+                "color": "#8b949e"
+              },
+              "assignee": {
+                "id": "alex",
+                "name": "Alex Morgan"
+              },
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "contextReasons": [
+              "project",
+              "team"
+            ],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "unknown"
+          }
+        ],
+        "edges": [
+          {
+            "id": "ship-01->ship-02",
+            "source": "ship-01",
+            "target": "ship-02",
+            "relationIds": [
+              "blocks-01-02"
+            ]
+          },
+          {
+            "id": "ship-02->ship-03",
+            "source": "ship-02",
+            "target": "ship-03",
+            "relationIds": [
+              "blocks-02-03"
+            ]
+          },
+          {
+            "id": "ship-02->ship-20",
+            "source": "ship-02",
+            "target": "ship-20",
+            "relationIds": [
+              "blocks-02-20"
+            ]
+          },
+          {
+            "id": "ship-03->ship-04",
+            "source": "ship-03",
+            "target": "ship-04",
+            "relationIds": [
+              "blocks-03-04"
+            ]
+          },
+          {
+            "id": "ship-03->ship-10",
+            "source": "ship-03",
+            "target": "ship-10",
+            "relationIds": [
+              "blocks-03-10"
+            ]
+          },
+          {
+            "id": "ship-04->ship-11",
+            "source": "ship-04",
+            "target": "ship-11",
+            "relationIds": [
+              "blocks-04-11"
+            ]
+          },
+          {
+            "id": "ship-04->ship-12",
+            "source": "ship-04",
+            "target": "ship-12",
+            "relationIds": [
+              "blocks-04-12"
+            ]
+          },
+          {
+            "id": "ship-04->ship-14",
+            "source": "ship-04",
+            "target": "ship-14",
+            "relationIds": [
+              "blocks-04-14"
+            ]
+          },
+          {
+            "id": "ship-04->ship-17",
+            "source": "ship-04",
+            "target": "ship-17",
+            "relationIds": [
+              "blocks-04-17"
+            ]
+          },
+          {
+            "id": "ship-05->ship-03",
+            "source": "ship-05",
+            "target": "ship-03",
+            "relationIds": [
+              "blocks-05-03"
+            ]
+          },
+          {
+            "id": "ship-05->ship-07",
+            "source": "ship-05",
+            "target": "ship-07",
+            "relationIds": [
+              "blocks-05-07"
+            ]
+          },
+          {
+            "id": "ship-06->ship-04",
+            "source": "ship-06",
+            "target": "ship-04",
+            "relationIds": [
+              "blocks-06-04"
+            ]
+          },
+          {
+            "id": "ship-07->ship-04",
+            "source": "ship-07",
+            "target": "ship-04",
+            "relationIds": [
+              "blocks-07-04"
+            ]
+          },
+          {
+            "id": "ship-07->ship-17",
+            "source": "ship-07",
+            "target": "ship-17",
+            "relationIds": [
+              "blocks-07-17"
+            ]
+          },
+          {
+            "id": "ship-08->ship-06",
+            "source": "ship-08",
+            "target": "ship-06",
+            "relationIds": [
+              "blocks-08-06"
+            ]
+          },
+          {
+            "id": "ship-09->ship-08",
+            "source": "ship-09",
+            "target": "ship-08",
+            "relationIds": [
+              "blocks-09-08"
+            ]
+          },
+          {
+            "id": "ship-10->ship-11",
+            "source": "ship-10",
+            "target": "ship-11",
+            "relationIds": [
+              "blocks-10-11"
+            ]
+          },
+          {
+            "id": "ship-11->ship-22",
+            "source": "ship-11",
+            "target": "ship-22",
+            "relationIds": [
+              "blocks-11-22"
+            ]
+          },
+          {
+            "id": "ship-13->ship-12",
+            "source": "ship-13",
+            "target": "ship-12",
+            "relationIds": [
+              "blocks-13-12"
+            ]
+          },
+          {
+            "id": "ship-14->ship-17",
+            "source": "ship-14",
+            "target": "ship-17",
+            "relationIds": [
+              "blocks-14-17"
+            ]
+          },
+          {
+            "id": "ship-15->ship-14",
+            "source": "ship-15",
+            "target": "ship-14",
+            "relationIds": [
+              "blocks-15-14"
+            ]
+          },
+          {
+            "id": "ship-17->ship-19",
+            "source": "ship-17",
+            "target": "ship-19",
+            "relationIds": [
+              "blocks-17-19"
+            ]
+          },
+          {
+            "id": "ship-19->ship-22",
+            "source": "ship-19",
+            "target": "ship-22",
+            "relationIds": [
+              "blocks-19-22"
+            ]
+          },
+          {
+            "id": "ship-20->ship-21",
+            "source": "ship-20",
+            "target": "ship-21",
+            "relationIds": [
+              "blocks-20-21"
+            ]
+          },
+          {
+            "id": "ship-21->ship-22",
+            "source": "ship-21",
+            "target": "ship-22",
+            "relationIds": [
+              "blocks-21-22"
+            ]
+          },
+          {
+            "id": "ship-22->ship-30",
+            "source": "ship-22",
+            "target": "ship-30",
+            "relationIds": [
+              "blocks-22-30"
+            ]
+          },
+          {
+            "id": "ship-23->ship-22",
+            "source": "ship-23",
+            "target": "ship-22",
+            "relationIds": [
+              "blocks-23-22"
+            ]
+          },
+          {
+            "id": "ship-24->ship-25",
+            "source": "ship-24",
+            "target": "ship-25",
+            "relationIds": [
+              "blocks-24-25"
+            ]
+          },
+          {
+            "id": "ship-25->ship-24",
+            "source": "ship-25",
+            "target": "ship-24",
+            "relationIds": [
+              "blocks-25-24"
+            ]
+          },
+          {
+            "id": "ship-25->ship-26",
+            "source": "ship-25",
+            "target": "ship-26",
+            "relationIds": [
+              "blocks-25-26"
+            ]
+          },
+          {
+            "id": "ship-28->ship-06",
+            "source": "ship-28",
+            "target": "ship-06",
+            "relationIds": [
+              "blocks-28-06"
+            ]
+          },
+          {
+            "id": "ship-29->ship-10",
+            "source": "ship-29",
+            "target": "ship-10",
+            "relationIds": [
+              "blocks-29-10"
+            ]
+          }
+        ],
+        "cycles": [
+          {
+            "nodeIds": [
+              "ship-24",
+              "ship-25"
+            ],
+            "edgeIds": [
+              "ship-24->ship-25",
+              "ship-25->ship-24"
+            ]
+          }
+        ],
+        "counts": {
+          "primary": 27,
+          "context": 3,
+          "unavailable": 0
+        }
+      },
+      "positions": {
+        "ship-01": {
+          "x": 0,
+          "y": 0
+        },
+        "ship-02": {
+          "x": 320,
+          "y": 0
+        },
+        "ship-03": {
+          "x": 640,
+          "y": 0
+        },
+        "ship-04": {
+          "x": 960,
+          "y": 0
+        },
+        "ship-05": {
+          "x": 1280,
+          "y": 0
+        },
+        "ship-06": {
+          "x": 1600,
+          "y": 0
+        },
+        "ship-07": {
+          "x": 0,
+          "y": 220
+        },
+        "ship-08": {
+          "x": 320,
+          "y": 220
+        },
+        "ship-09": {
+          "x": 640,
+          "y": 220
+        },
+        "ship-10": {
+          "x": 960,
+          "y": 220
+        },
+        "ship-11": {
+          "x": 1280,
+          "y": 220
+        },
+        "ship-12": {
+          "x": 1600,
+          "y": 220
+        },
+        "ship-13": {
+          "x": 0,
+          "y": 440
+        },
+        "ship-14": {
+          "x": 320,
+          "y": 440
+        },
+        "ship-15": {
+          "x": 640,
+          "y": 440
+        },
+        "ship-16": {
+          "x": 960,
+          "y": 440
+        },
+        "ship-17": {
+          "x": 1280,
+          "y": 440
+        },
+        "ship-18": {
+          "x": 1600,
+          "y": 440
+        },
+        "ship-19": {
+          "x": 0,
+          "y": 660
+        },
+        "ship-20": {
+          "x": 320,
+          "y": 660
+        },
+        "ship-21": {
+          "x": 640,
+          "y": 660
+        },
+        "ship-22": {
+          "x": 960,
+          "y": 660
+        },
+        "ship-23": {
+          "x": 1280,
+          "y": 660
+        },
+        "ship-24": {
+          "x": 1600,
+          "y": 660
+        },
+        "ship-25": {
+          "x": 0,
+          "y": 880
+        },
+        "ship-26": {
+          "x": 320,
+          "y": 880
+        },
+        "ship-27": {
+          "x": 640,
+          "y": 880
+        },
+        "ship-28": {
+          "x": 960,
+          "y": 880
+        },
+        "ship-29": {
+          "x": 1280,
+          "y": 880
+        },
+        "ship-30": {
+          "x": 1600,
+          "y": 880
+        }
+      }
+    }
+  ]
+}

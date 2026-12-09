@@ -170,6 +170,7 @@ func TestRecordedOracles(t *testing.T) {
 		primary, edges int
 	}{
 		{"reference", 26, 56},
+		{"showcase", 27, 32},
 		{"no-milestone", 3, 0},
 		{"shared-project", 1, 1},
 		{"isolated", 3, 0},

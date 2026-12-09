@@ -26,7 +26,21 @@ func (a application) run(ctx context.Context, args []string) error {
 	}
 	cmd := a.command()
 	// A nil argument slice tells Cobra to read os.Args; callers own the input.
-	cmd.SetArgs(append([]string{}, args...))
+	args = append([]string{}, args...)
+	// Keep named values and shell completion compatible with the existing string
+	// flag while allowing a bare --fixture to choose the showcase. Never rewrite
+	// positional arguments following the end-of-options marker.
+	if len(args) > 0 && args[0] == "serve" {
+		for i, arg := range args {
+			if arg == "--" {
+				break
+			}
+			if arg == "--fixture" && (i+1 == len(args) || strings.HasPrefix(args[i+1], "-")) {
+				args[i] = "--fixture=showcase"
+			}
+		}
+	}
+	cmd.SetArgs(args)
 	return cmd.ExecuteContext(ctx)
 }
 
@@ -40,6 +54,7 @@ Get started with 'ldm auth set', then run 'ldm serve'.
 Try embedded demonstration data without a Linear account using --fixture.`,
 		Example: `  ldm auth set
   ldm serve
+  ldm serve --fixture --no-open
   ldm serve --fixture reference --no-open`,
 		Args:              commandArgs,
 		RunE:              showHelp,
@@ -93,13 +108,15 @@ this change to take effect. To revoke the key, use your Linear settings.`,
 		Long: `Start the map at http://127.0.0.1:8787 using your saved Linear credential.
 Choose a team, project and milestones in the browser. Press Ctrl-C to stop.
 
-Use --fixture to explore demonstration data without credentials or a network
-connection. Live connection failures never fall back to demonstration data.
+Use --fixture for the realistic showcase, or --fixture NAME for a specific
+example, without credentials or a network connection. Live connection failures
+never fall back to demonstration data.
 
 Available fixtures: ` + strings.Join(fixtures.Names(), ", "),
 		Example: `  ldm serve
   ldm serve --port 8788
   ldm serve --port 0 --no-open
+  ldm serve --fixture --no-open
   ldm serve --fixture reference --no-open`,
 		Args: commandArgs, ValidArgsFunction: cobra.NoFileCompletions,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -114,7 +131,7 @@ Available fixtures: ` + strings.Join(fixtures.Names(), ", "),
 	}
 	serve.Flags().IntVarP(&port, "port", "p", 8787, "IPv4 loopback port; 0 chooses an available port")
 	serve.Flags().BoolVar(&noOpen, "no-open", false, "Print the URL without opening a browser")
-	serve.Flags().StringVar(&fixture, "fixture", "", "Use embedded demonstration data by name (no credentials needed)")
+	serve.Flags().StringVar(&fixture, "fixture", "", "Use embedded demonstration data; name defaults to showcase when omitted")
 	_ = serve.RegisterFlagCompletionFunc("fixture", cobra.FixedCompletions(fixtures.Names(), cobra.ShellCompDirectiveNoFileComp))
 	_ = serve.RegisterFlagCompletionFunc("port", cobra.NoFileCompletions)
 	root.AddCommand(auth, serve)

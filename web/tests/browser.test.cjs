@@ -338,7 +338,7 @@ const waitVisibleInMap = (page, id) => page.waitForFunction(id => {
   return card.left >= map.left && card.right <= map.right && card.top >= map.top && card.bottom <= map.bottom;
 }, id);
 
-test('automatic reference layout preserves arrows, text and selected direct relationships', async t => {
+test('automatic reference layout preserves arrows, text and selected relationships', async t => {
   const page = await open(t, 'reference'); await laidOut(page);
   const f = fixtureData('reference').cases[0].expected;
   assert.equal(await page.locator('#map .card').count(), f.nodes.length);
@@ -354,11 +354,11 @@ test('automatic reference layout preserves arrows, text and selected direct rela
   assert.ok(geometry.some(e => e.curved));
   await page.locator('#issue-i14').focus();
   assert.equal(await visibleInMap(page, 'i14'), true);
-  const incoming = f.edges.filter(e => e.target === 'i14'), outgoing = f.edges.filter(e => e.source === 'i14');
-  const neighbours = new Set(['i14', ...incoming.map(e => e.source), ...outgoing.map(e => e.target)]);
+  const outgoing = f.edges.filter(e => e.source === 'i14');
+  const neighbours = new Set(['i14', ...outgoing.map(e => e.target)]);
   const checkHighlights = async () => {
-    assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), incoming.length);
-    assert.equal(await page.locator('.edge[data-highlight=outgoing]').count(), outgoing.length);
+    assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), 0, 'Completed prerequisites are satisfied');
+    assert.equal(await page.locator('.edge[data-highlight=outgoing]').count(), 0, 'Selected completed issue has satisfied outgoing links');
     assert.equal(await page.locator('.card:not(.focus-dimmed)').count(), neighbours.size);
   };
   assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), 0, 'Focus alone does not select');
@@ -381,9 +381,9 @@ test('automatic reference layout preserves arrows, text and selected direct rela
 test('selection stays anchored while keyboard focus and pointer move elsewhere', async t => {
   const page = await open(t, 'reference'); await laidOut(page);
   await page.locator('#issue-i14').focus(); await page.keyboard.press('Enter');
-  const incoming = fixtureData('reference').cases[0].expected.edges.filter(e => e.target === 'i14').map(e => e.id).sort();
+  const incoming = ['i3', 'i5', 'i6', 'i8', 'i9'];
   const assertAnchored = async () => assert.deepEqual(
-    await page.locator('.edge[data-highlight=incoming]').evaluateAll(edges => edges.map(e => e.dataset.edgeId).sort()), incoming);
+    await page.locator('.card[data-relation=satisfied]').evaluateAll(cards => cards.map(c => c.dataset.issueId).sort()), incoming);
   await page.locator('#issue-i16').hover(); await assertAnchored();
   await page.locator('#issue-i1').focus(); await assertAnchored();
   assert.equal(await page.locator('#issue-i1').evaluate(el => getComputedStyle(el).opacity), '1', 'Keyboard focus lifts dimming');
@@ -1251,6 +1251,8 @@ test('two-way relationships, self loops, independent search and readiness surviv
   const snapshot = await page.evaluate(() => window.ldm.getState().snapshot);
   await page.locator('#issue-a').click();
   assert.equal(await page.locator('#issue-b').getAttribute('data-relation'), 'both');
+  assert.equal(await page.locator('.edge[data-source=a][data-target=b]').getAttribute('data-highlight'), 'outgoing');
+  assert.equal(await page.locator('.edge[data-source=b][data-target=a]').getAttribute('data-highlight'), 'incoming');
   assert.equal(await page.locator('#issue-b .relationship-label').innerText(), 'Prerequisite + dependent');
   assert.match(await page.locator('#issue-b').getAttribute('aria-label'), /Prerequisite of selection and depends on selection/);
   const frame = await page.locator('#issue-b').evaluate(el => {
@@ -1332,4 +1334,61 @@ test('relationship labels, outlines and completed edges fit dense long-card grap
     assert.match(await page.locator('#issue-i25 .card-dependencies').innerText(), /Blocked/);
     if (process.env.LDM_SCREENSHOTS) await page.locator('#workspace').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, `selection-focus-${width}.png`)});
   }
+});
+
+
+test('showcase traces every upstream branch and distinguishes completed links in both focus modes', async t => {
+  const page = await open(t, 'showcase'); await laidOut(page);
+  assert.equal(await page.locator('.card').count(), 25);
+  const snapshot = await page.evaluate(() => window.ldm.getState().snapshot);
+  const positions = await page.locator('.card').evaluateAll(cards => cards.map(c => c.getAttribute('style')));
+  await page.evaluate(() => window.ldm.selectIssue('ship-04', {focusDetails: false}));
+  const active = ['ship-02', 'ship-03', 'ship-06', 'ship-08'];
+  const completed = ['ship-01', 'ship-05', 'ship-07', 'ship-09'];
+  const blockers = ['ship-02->ship-03', 'ship-03->ship-04', 'ship-06->ship-04', 'ship-08->ship-06'];
+  const satisfied = ['ship-01->ship-02', 'ship-05->ship-03', 'ship-05->ship-07', 'ship-07->ship-04', 'ship-09->ship-08'];
+  const edge = id => page.locator(`.edge[data-edge-id="${id}"]`);
+  const style = locator => locator.evaluate(el => {
+    const css = getComputedStyle(el);
+    return {stroke: css.stroke, width: css.strokeWidth, dash: css.strokeDasharray, opacity: css.opacity};
+  });
+  for (const focus of [true, false, true]) {
+    await page.locator('#focus-view').setChecked(focus);
+    assert.deepEqual(await page.locator('.card[data-relation=incoming]').evaluateAll(cards => cards.map(c => c.dataset.issueId).sort()), active);
+    assert.deepEqual(await page.locator('.edge[data-highlight=incoming]').evaluateAll(edges => edges.map(e => e.dataset.edgeId).sort()), blockers);
+    for (const id of active) {
+      assert.equal(await page.locator('#issue-' + id).evaluate(el => getComputedStyle(el, '::after').borderTopColor), 'rgb(255, 145, 135)');
+      assert.equal(await page.locator('#issue-' + id).evaluate(el => getComputedStyle(el).opacity), '1');
+    }
+    for (const id of completed) {
+      assert.equal(await page.locator('#issue-' + id).getAttribute('data-relation'), 'satisfied');
+      assert.equal(await page.locator('#issue-' + id).evaluate(el => getComputedStyle(el).opacity), focus ? '0.26' : '1');
+    }
+    for (const id of blockers) assert.deepEqual(await style(edge(id)), {stroke: 'rgb(255, 145, 135)', width: '2.5px', dash: 'none', opacity: '1'});
+    for (const id of satisfied) {
+      assert.deepEqual(await style(edge(id)), {stroke: focus ? 'rgb(110, 118, 129)' : 'rgb(173, 187, 204)', width: focus ? '1.5px' : '2.5px', dash: '5px, 5px', opacity: focus ? '0.14' : '1'});
+      assert.equal(await edge(id).getAttribute('marker-end'), `url(#arrow-${focus ? 'muted' : 'satisfied'})`);
+    }
+    assert.equal(await page.locator('#issue-ship-10').getAttribute('data-relation'), 'none', 'A sibling of the selected node is not upstream');
+    assert.equal(await page.locator('#issue-ship-22').getAttribute('data-relation'), 'none', 'Indirect dependents stay unrelated');
+    assert.equal(await edge('ship-03->ship-10').getAttribute('data-highlight'), 'muted');
+    assert.equal(await edge('ship-04->ship-11').getAttribute('data-highlight'), 'outgoing');
+    assert.deepEqual(await page.locator('.card').evaluateAll(cards => cards.map(c => c.getAttribute('style'))), positions);
+    if (process.env.LDM_SCREENSHOTS) await page.locator('#workspace').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, `showcase-${focus ? 'focus' : 'overview'}.png`)});
+  }
+  assert.deepEqual(await page.evaluate(() => window.ldm.getState().snapshot), snapshot);
+  await page.locator('#show-context').check(); await laidOut(page);
+  assert.equal(await page.locator('#issue-ship-28').getAttribute('data-relation'), 'incoming');
+  assert.equal(await edge('ship-28->ship-06').getAttribute('data-highlight'), 'incoming');
+  await page.evaluate(() => window.ldm.selectIssue('ship-17', {focusDetails: false}));
+  await page.locator('#show-canceled').check(); await laidOut(page);
+  assert.equal(await page.locator('#issue-ship-15').getAttribute('data-relation'), 'incoming');
+  assert.equal(await edge('ship-15->ship-14').evaluate(el => getComputedStyle(el).strokeDasharray), 'none', 'Cancelled is not completed');
+  await page.evaluate(() => window.ldm.selectIssue('ship-26', {focusDetails: false}));
+  for (const id of ['ship-24->ship-25', 'ship-25->ship-24', 'ship-25->ship-26']) assert.equal(await edge(id).getAttribute('data-highlight'), 'incoming');
+  assert.equal(await page.locator('#issue-ship-24').getAttribute('data-relation'), 'incoming');
+  assert.equal(await page.locator('#issue-ship-25').getAttribute('data-relation'), 'incoming');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.focus-dimmed, .edge[data-highlight=incoming], .edge[data-highlight=satisfied]').count(), 0);
+  assert.equal(await edge('ship-24->ship-25').getAttribute('data-highlight'), 'cycle');
 });

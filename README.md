@@ -22,7 +22,7 @@ or a newer 1.27 patch release:
 
 ```powershell
 .\scripts\build.ps1
-.\bin\ldm.exe serve --fixture reference --no-open
+.\bin\ldm.exe serve --fixture --no-open
 ```
 
 This produces `bin/ldm.exe` and `bin/ldm-windows-amd64.zip`. See the
@@ -30,8 +30,13 @@ This produces `bin/ldm.exe` and `bin/ldm-windows-amd64.zip`. See the
 validation limits. To try embedded demonstration data on Linux without a key:
 
 ```sh
-./bin/ldm serve --fixture reference --no-open
+./bin/ldm serve --fixture --no-open
 ```
+
+Bare `--fixture` loads the fictional parcel tracking showcase, with branching
+dependencies and mixed workflow states. Select **SHIP-104** and toggle **Focus
+view** to compare active blockers with completed prerequisites. Use
+`--fixture NAME` (for example `--fixture reference`) for another sample.
 
 The CLI uses [Cobra](https://github.com/spf13/cobra), with help and examples for
 every command:
