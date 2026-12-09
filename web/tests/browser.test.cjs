@@ -315,7 +315,7 @@ test('direct blockers/unblocks navigate external and unavailable nodes without c
 test('shell operates without optional demo route and C2 hooks publish independent snapshots', async t => {
   const page = await open(t, 'reference', async page => { await page.route('**/api/v1/demo', route => reply(route, apiError, 404)); });
   await ready(page); assert.equal(await page.locator('#map .card').count(), 26);
-  assert.equal(await page.locator('#map svg').count(), 1);
+  assert.equal(await page.locator('#map .graph > svg').count(), 1);
   const result = await page.evaluate(() => {
     let calls = 0; const unsub = window.ldm.subscribe(s => { calls++; s.teams.length = 0; });
     window.ldm.setSearch('Token ep'); window.ldm.selectIssue('i16', {focusDetails: false});
@@ -374,6 +374,28 @@ test('automatic reference layout preserves arrows, text, direct-neighbour hover/
   assert.equal(await page.locator('.card.dimmed').count(), 0);
   await page.locator('#fit-map').click();
   if (process.env.LDM_SCREENSHOTS) await page.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'reference.png')});
+});
+
+test('keyboard focus controls edge highlights until the pointer moves again', async t => {
+  const page = await open(t, 'reference'); await laidOut(page);
+  const expected = fixtureData('reference').cases[0].expected;
+  const assertIncoming = async id => assert.deepEqual(
+    await page.locator('.edge[data-highlight=incoming]').evaluateAll(edges => edges.map(e => e.dataset.edgeId).sort()),
+    expected.edges.filter(e => e.target === id).map(e => e.id).sort());
+  await page.locator('#issue-i14').focus();
+  await page.locator('#issue-i16').hover();
+  await assertIncoming('i16');
+  // Change focus while leaving the pointer parked on another visible card.
+  await page.locator('#map').focus();
+  await page.locator('#issue-i14').focus();
+  await assertIncoming('i14');
+  // Panning beneath a stationary pointer can also generate boundary events.
+  await page.locator('#issue-i16').dispatchEvent('pointerenter', {pointerType:'mouse'});
+  await assertIncoming('i14');
+  await page.locator('#issue-i16').hover();
+  await assertIncoming('i16');
+  await page.mouse.move(0,0);
+  await assertIncoming('i14');
 });
 
 test('real mouse click after Fit keeps the card stationary until activation; Tab still reveals cards', async t => {
@@ -468,7 +490,7 @@ test('all tied chains use only server analysis; disabled and empty analysis expl
   assert.match(await empty.locator('#chain-reason').textContent(), /No unfinished/);
 });
 
-test('isolated issues, authoritative colours, blocker badges and context labels survive layout', async t => {
+test('isolated issues, authoritative colours, dependency fields and context labels survive layout', async t => {
   const isolated = await open(t, 'isolated'); await laidOut(isolated);
   assert.equal(await isolated.locator('.card').count(), 2);
   await isolated.locator('#show-canceled').check(); await laidOut(isolated);
@@ -479,15 +501,19 @@ test('isolated issues, authoritative colours, blocker badges and context labels 
   for (const node of f.nodes) {
     assert.ok((await states.locator(`#issue-${node.id}`).getAttribute('class')).split(' ').includes(node.displayStatus));
     if (['in_progress','review'].includes(node.displayStatus) && node.readiness.blockerIds.length) {
-      assert.match(await states.locator(`#issue-${node.id}`).innerText(), /blocker/);
+      assert.match(await states.locator(`#issue-${node.id} .card-dependencies`).innerText(), /Blocked · 1/);
     }
   }
-  // Presentation must not reinterpret unknown raw state names or readiness.
-  const modified = clone(f); modified.nodes[0].displayStatus = 'review'; modified.nodes[0].readiness.blockerIds = ['b'];
+  // Review mapping preserves the raw name while showing dependency evidence.
+  const modified = clone(f);
+  modified.nodes[0].issue.state = {id:'custom-review',name:'Final quality gate',type:'started'};
+  modified.nodes[0].displayStatus = 'review';
+  modified.nodes[0].readiness = {status:'blocked',blockerIds:['d'],attentionIds:[],reasons:[]};
   await states.route('**/api/v1/map', route => reply(route, modified));
   await states.locator('#refresh').click(); await ready(states);
   assert.ok((await states.locator(`#issue-${modified.nodes[0].id}`).getAttribute('class')).includes('review'));
-  assert.match(await states.locator(`#issue-${modified.nodes[0].id}`).innerText(), /1 blocker/);
+  assert.match(await states.locator(`#issue-${modified.nodes[0].id} .card-dependencies`).innerText(), /Blocked · 1/);
+  assert.match(await states.locator(`#issue-${modified.nodes[0].id} .card-workflow`).innerText(), /Final quality gate/);
   const external = await open(t, 'external-unreadable'); await laidOut(external);
   await external.locator('#show-context').check(); await laidOut(external);
   assert.equal(await external.locator('.card.context').count(), 3);
@@ -710,7 +736,7 @@ test('Load applies a finished selection, uses cached milestones and collapses fi
   assert.match(await page.locator('#last-success').innerText(), /Last complete success/);
   await page.locator('#milestone-key summary').click();
   assert.equal(await page.locator('#milestone-legend').isVisible(),false);
-  const colors = await page.locator('.card').evaluateAll(cards => cards.map(card => getComputedStyle(card).borderColor));
+  const colors = await page.locator('.card .milestone-marker').evaluateAll(markers => markers.map(marker => getComputedStyle(marker).backgroundColor));
   assert.equal(new Set(colors).size,2);
   await expandFilters(page); await page.locator('#scope-toggle').click();
   assert.equal(await page.locator('#scope-fields').isHidden(),true);
@@ -903,5 +929,160 @@ test('milestone choices fill columns top to bottom before moving right', async t
     assert.ok(boxes[firstColumn.length].x > boxes[0].x);
     assert.equal(boxes[firstColumn.length].y,boxes[0].y);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+  }
+});
+
+const cardFields = (page, id) => page.locator(`#issue-${id}`).evaluate(card => ({
+  workflow: card.querySelector('.card-workflow').innerText,
+  dependencies: card.querySelector('.card-dependencies').innerText,
+  label: card.getAttribute('aria-label'),
+  stripe: getComputedStyle(card).borderLeftColor,
+}));
+
+test('workflow and dependencies remain independent with raw names, explicit fallbacks and accessible descriptions', async t => {
+  const page = await open(t, 'workflow-states'); await laidOut(page);
+  await page.locator('#show-canceled').check(); await laidOut(page);
+  const expected = [
+    ['a','Done','Not applicable','rgb(196, 181, 253)'],
+    ['b','Cancelled','Not applicable','rgb(179, 191, 206)'],
+    ['c','Needs cosmic alignment','Unknown','rgb(179, 191, 206)'],
+    ['d','Todo','Needs attention','rgb(240, 217, 118)'],
+    ['e','In Progress','Blocked · 1','rgb(131, 184, 255)'],
+    ['f','Quality gate','Clear','rgb(131, 184, 255)'],
+  ];
+  for (const [id, workflow, dependencies, stripe] of expected) {
+    const fields = await cardFields(page,id);
+    assert.ok(fields.workflow.includes(workflow)); assert.ok(fields.dependencies.includes(dependencies));
+    assert.ok(fields.label.includes(`Workflow: ${workflow}`)); assert.ok(fields.label.includes(`Dependencies: ${dependencies}`));
+    assert.equal(fields.stripe,stripe);
+  }
+  assert.match((await cardFields(page,'c')).workflow, /Unknown type · mystery/);
+  const contrast = await page.locator('.card').evaluateAll(cards => {
+    const luminance = rgb => rgb.map(c => c/255).map(c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4).reduce((sum,c,i) => sum+c*[.2126,.7152,.0722][i],0);
+    // Text starts beyond the narrow tint; test against the neutral card surface.
+    const background = luminance([23,31,42]);
+    return cards.flatMap(card => [...card.querySelectorAll('strong,.title,.card-field-label,.card-value,.card-note,.card-footer')].map(el => {
+      const foreground = luminance(getComputedStyle(el).color.match(/[\d.]+/g).slice(0,3).map(Number));
+      return (Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05);
+    }));
+  });
+  assert.ok(contrast.every(ratio => ratio >= 4.5),'Card text meets normal-text contrast against its surface');
+  const icons = await page.locator('.card-workflow .state-icon').evaluateAll(icons => icons.map(icon => icon.innerHTML));
+  assert.equal(new Set(icons).size,6,'Completion, cancellation, unknown, queued, progress and review have distinct icons');
+  await page.locator('#issue-e').focus();
+  assert.equal(await page.locator('#issue-e').evaluate(c => getComputedStyle(c).outlineWidth),'3px');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#issue-e').getAttribute('aria-pressed'),'true');
+  assert.match(await page.locator('#detail-content').innerText(), /In Progress \(started\)/);
+  if (process.env.LDM_SCREENSHOTS) await page.locator('#workspace').screenshot({path:path.join(process.env.LDM_SCREENSHOTS,'workflow-fields.png')});
+});
+
+test('clear dependencies use green only for queued work; active and review retain blue alongside attention and blockers', async t => {
+  const snapshot = clone(fixtureData('workflow-states').cases[0].expected);
+  const add = (id, type, displayStatus, readiness) => {
+    const node = clone(snapshot.nodes.find(n => n.id === 'e'));
+    node.id = node.issue.id = id; node.issue.identifier = `MIX-${id}`;
+    node.issue.state = {id:`state-${id}`,name:type === 'started' ? `Custom ${displayStatus} workflow` : 'Backlog',type};
+    node.displayStatus = displayStatus; node.readiness = readiness; snapshot.nodes.push(node);
+  };
+  const clear = {status:'clear',blockerIds:[],attentionIds:[],reasons:[]};
+  const blocked = {status:'blocked',blockerIds:['e'],attentionIds:[],reasons:[]};
+  const attention = {status:'attention',blockerIds:['e'],attentionIds:['b','c'],reasons:['canceled_blocker','unknown_blocker','incomplete_data']};
+  add('queued-clear','backlog','startable',clear);
+  add('queued-blocked','backlog','blocked',blocked);
+  add('active-clear','started','in_progress',clear);
+  add('review-blocked','started','review',blocked);
+  add('active-attention','started','in_progress',attention);
+  add('review-attention','started','review',attention);
+  add('active-unknown','started','in_progress',{status:'unknown',blockerIds:[],attentionIds:[],reasons:['incomplete_data']});
+  // Defensive fallback for a future/unknown workflow with an unrecognised display value.
+  add('future','future-type','future-display',{status:'unknown',blockerIds:[],attentionIds:[],reasons:['unknown_state']});
+  add('future-ready','future-type','startable',clear);
+  add('context-active','started','in_progress',clear);
+  snapshot.nodes.at(-1).scope = 'context';
+  add('context-done','completed','done',clear);
+  snapshot.nodes.at(-1).scope = 'context';
+  const page = await open(t,'workflow-states', page => page.route('**/api/v1/map',route => reply(route,snapshot)));
+  await laidOut(page);
+  assert.equal((await cardFields(page,'queued-clear')).stripe,'rgb(112, 227, 179)');
+  assert.equal((await cardFields(page,'queued-clear')).dependencies,'DEPENDENCIES\nClear');
+  assert.equal((await cardFields(page,'queued-blocked')).stripe,'rgb(255, 191, 105)');
+  assert.equal((await cardFields(page,'queued-blocked')).dependencies,'DEPENDENCIES\nBlocked · 1');
+  for (const id of ['active-clear','review-blocked','active-attention','review-attention','active-unknown']) {
+    assert.equal((await cardFields(page,id)).stripe,'rgb(131, 184, 255)');
+  }
+  for (const id of ['active-attention','review-attention']) {
+    const fields = await cardFields(page,id);
+    assert.match(fields.dependencies,/Blocked · 1 known blocker/);
+    assert.match(fields.dependencies,/Needs attention/); assert.match(fields.dependencies,/Incomplete data/);
+    assert.match(fields.label,/Blocked · 1 known blocker; Needs attention; Incomplete data/);
+  }
+  assert.match((await cardFields(page,'active-unknown')).dependencies,/Unknown\nIncomplete data/);
+  assert.match((await cardFields(page,'future')).workflow,/Unknown type · future-type/);
+  assert.equal((await cardFields(page,'future')).stripe,'rgb(179, 191, 206)');
+  assert.equal((await cardFields(page,'future-ready')).stripe,'rgb(179, 191, 206)');
+  assert.equal((await cardFields(page,'future-ready')).dependencies,'DEPENDENCIES\nUnknown');
+  await page.locator('#show-context').check(); await laidOut(page);
+  assert.equal((await cardFields(page,'context-active')).stripe,'rgb(131, 184, 255)');
+  assert.equal((await cardFields(page,'context-done')).stripe,'rgb(196, 181, 253)');
+  for (const id of ['context-active','context-done']) assert.equal((await cardFields(page,id)).dependencies,'DEPENDENCIES\nNot assessed');
+});
+
+test('partial and external evidence retain known blockers and attention when prerequisites are hidden', async t => {
+  const partial = await open(t,'partial'); await laidOut(partial);
+  assert.match((await cardFields(partial,'a')).dependencies,/Unknown\nIncomplete data/);
+  assert.match((await cardFields(partial,'b')).dependencies,/Blocked · 1 known blocker\nIncomplete data/);
+  assert.equal(await partial.locator('.card.startable').count(),0);
+  const external = await open(t,'external-unreadable'); await laidOut(external);
+  const before = await cardFields(external,'a');
+  assert.match(before.dependencies,/Blocked · 1 known blocker\nNeeds attention\nIncomplete data/);
+  assert.equal(await external.locator('.edge').count(),0);
+  await external.locator('#show-context').check(); await laidOut(external);
+  assert.deepEqual(await cardFields(external,'a'),before);
+  for (const id of ['incoming','outgoing','unreadable']) {
+    assert.equal((await cardFields(external,id)).dependencies,'DEPENDENCIES\nNot assessed');
+    assert.equal(await external.locator(`#issue-${id}`).evaluate(c => getComputedStyle(c).borderTopStyle),'dashed');
+  }
+  assert.match((await cardFields(external,'unreadable')).workflow,/Workflow unknown/);
+  await external.locator('#issue-a').focus(); await external.keyboard.press('Enter');
+  assert.match(await external.locator('#detail-content').innerText(),/Prerequisite is unavailable/);
+  assert.match(await external.locator('#detail-content').innerText(),/Dependency evidence is incomplete/);
+});
+
+test('measured 284px cards wrap long content without clipping or overlap at reduced zoom and narrow widths', async t => {
+  const snapshot = clone(fixtureData('reference').cases[0].expected);
+  const long = snapshot.nodes.find(n => n.id === 'i19');
+  long.issue.title = 'Carry forward authorisation scopes and safely migrate extraordinarilylongunbrokentokennames into the shared authentication client without losing existing grants';
+  long.issue.state.name = 'Implementation awaiting the final quality and security review';
+  long.readiness.reasons.push('incomplete_data');
+  long.readiness.status = 'attention'; long.readiness.attentionIds = ['i1'];
+  const page = await open(t,'reference',page => page.route('**/api/v1/map',route => reply(route,snapshot)));
+  await laidOut(page);
+  for (const width of [1440,390]) {
+    await page.setViewportSize({width,height:1100}); await page.locator('#fit-map').click(); await laidOut(page);
+    await page.locator('#search').fill(long.issue.identifier);
+    await page.locator('#zoom-out').click(); await page.locator('#zoom-out').click();
+    const geometry = await page.locator('.card').evaluateAll(cards => cards.map(card => {
+      const box = card.getBoundingClientRect(), css = getComputedStyle(card);
+      const inside = [...card.querySelectorAll('span,strong,small,svg')].every(el => {
+        const r = el.getBoundingClientRect();
+        return r.left >= box.left && r.right <= box.right + .5 && r.top >= box.top && r.bottom <= box.bottom + .5 && el.scrollWidth <= el.clientWidth + 1;
+      });
+      const flow = card.querySelector('.card-workflow').getBoundingClientRect(), dep = card.querySelector('.card-dependencies').getBoundingClientRect();
+      return {id:card.dataset.issueId,x:parseFloat(card.style.left),y:parseFloat(card.style.top),width:parseFloat(css.width),height:parseFloat(css.height),inside,fieldsSeparate:flow.right <= dep.left,stripe:css.borderLeftWidth};
+    }));
+    for (const card of geometry) {
+      assert.equal(card.width,284); assert.equal(card.stripe,'8px');
+      assert.equal(card.inside,true,`Content fits ${card.id} at viewport ${width}`); assert.equal(card.fieldsSeparate,true);
+      for (const other of geometry) if (card !== other) assert.ok(card.x+card.width<=other.x || other.x+other.width<=card.x || card.y+card.height<=other.y || other.y+other.height<=card.y,`No overlap: ${card.id}/${other.id}`);
+    }
+    assert.ok(geometry.find(c => c.id === long.id).height > geometry.find(c => c.id === 'i1').height);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+    if (process.env.LDM_SCREENSHOTS) {
+      await page.locator('.graph').evaluate(graph => {graph.style.filter='grayscale(1)';});
+      await page.locator('.map-section').screenshot({path:path.join(process.env.LDM_SCREENSHOTS,`long-card-gray-${width}.png`)});
+      await page.locator('.graph').evaluate(graph => {graph.style.filter='';});
+    }
+    await page.locator('#search').fill('');
   }
 });

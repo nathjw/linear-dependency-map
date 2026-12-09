@@ -134,8 +134,16 @@ labelled as hidden, so blockers are not mistaken for missing dependencies.
 Arrows mean **blocker → blocked issue**. Hover or focus a card for direct red
 incoming blockers and blue outgoing unblocks; click/Enter selects an issue in
 the right sidebar. Selecting a card keeps the map position, zoom and
-other cards unchanged. Borders identify milestones; status dots identify issue
-status. The sidebar has three collapsible sections: **Selected issue details**,
+other cards unchanged. An 8px left stripe summarises issue state; the **Workflow**
+and **Dependencies** fields show the raw workflow name and dependency evidence
+independently. Blue active/review cards can still have amber **Blocked · N** locks.
+Green means queued work with clear dependencies in complete analysis, without
+promising priority or scheduling. Unknown and external issues never become Ready;
+external cards show **Not assessed**. Partial analysis retains known blocker
+counts and an incomplete-data label. A small named footer marker identifies the
+milestone. Icons and labels distinguish states without colour.
+
+The sidebar has three collapsible sections: **Selected issue details**,
 **Status colours** (including the fetch timestamp), and **Milestones** (only those
 shown on the map). Collapsing issue details also clears the selected card;
 selecting a card opens its details again.

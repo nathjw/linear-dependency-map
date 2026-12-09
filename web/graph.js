@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const ns = "http://www.w3.org/2000/svg";
-const labels = {done: "Done", canceled: "Cancelled", review: "Mapped review", in_progress: "Started",
-  startable: "Dependency-clear queued", blocked: "Blocked", attention: "Needs attention", unknown: "Unknown"};
+const labels = {done: "Done", canceled: "Cancelled", review: "In review", in_progress: "In progress",
+  startable: "Ready", blocked: "Blocked", attention: "Needs attention", unknown: "Unknown"};
 const colours = {muted: "#6e7681", incoming: "#f85149", outgoing: "#58a6ff", chain: "#d29922", cycle: "#db61a2"};
 // A stable ID-based colour does not change when milestones are filtered/reordered.
 export function milestoneColour(id) {
@@ -22,17 +22,89 @@ function svg(tag, attrs) {
   for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
   return el;
 }
-function badges(node, cycle) {
-  const result = [];
-  if (node.scope !== "primary") result.push(node.scope === "context" ? "External context" : "Unavailable");
+export function milestoneName(id, milestones) {
+  return id == null ? "No milestone" : milestones.find(m => m.id === id)?.name || `Name unavailable (${id})`;
+}
+const iconPaths = {
+  queued: '<circle cx="8" cy="8" r="5.7"/>',
+  done: '<path d="m3 8 3 3 7-7"/>',
+  in_progress: '<circle cx="8" cy="8" r="5.7"/><path d="M8 2.3a5.7 5.7 0 0 1 0 11.4Z" fill="currentColor" stroke="none"/>',
+  blocked: '<rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v1"/>',
+  startable: '<path d="M2 8h11M8 3l5 5-5 5"/>',
+  attention: '<path d="M8 2 15 14H1Z M8 6v4M8 12h.01"/>',
+  unknown: '<circle cx="8" cy="8" r="6"/><path d="M6 6a2 2 0 1 1 3 1.7c-1 .5-1 1-1 1.3M8 11.5h.01"/>',
+  canceled: '<circle cx="8" cy="8" r="6"/><path d="m4 12 8-8"/>',
+  review: '<path d="M1 8s2.5-4.5 7-4.5 7 4.5 7 4.5-2.5 4.5-7 4.5S1 8 1 8Z"/><circle cx="8" cy="8" r="2"/>',
+  context: '<path d="M9 2h5v5M14 2 7 9M6 3H2v11h11v-4"/>',
+};
+export function stateIcon(state) {
+  const icon = svg("svg", {viewBox: "0 0 16 16", class: "state-icon", "aria-hidden": "true", focusable: "false"});
+  // Only fixed, local icon paths enter this markup. Linear values use textContent.
+  icon.innerHTML = iconPaths[state] || iconPaths.unknown;
+  return icon;
+}
+function valueLine(label, icon, tone = icon) {
+  const line = text("span", "", `card-value ${tone}`);
+  line.append(stateIcon(icon), text("span", label));
+  return line;
+}
+function field(label, className, values) {
+  const el = text("span", "", className);
+  el.append(text("span", label, "card-field-label"), ...values);
+  return el;
+}
+function cardContent(node, milestones, cycle) {
+  const state = node.issue?.state, readiness = node.readiness;
+  const queued = ["triage", "backlog", "unstarted"].includes(state?.type);
+  const workflow = state?.type === "completed" ? "done" : state?.type === "canceled" ? "canceled" :
+    state?.type === "started" ? (node.displayStatus === "review" ? "review" : "in_progress") : queued ? "queued" : "unknown";
+  const flowLabel = state?.name || "Workflow unknown";
+  const dependencies = [];
+  const dependencyLabels = [];
+  const add = (label, icon, tone) => { dependencies.push(valueLine(label, icon, tone)); dependencyLabels.push(label); };
+  if (node.scope !== "primary") add("Not assessed", "context", "unknown");
+  else if (["done", "canceled"].includes(workflow)) add("Not applicable", workflow, "unknown");
   else {
-    const count = node.readiness.blockerIds.length;
-    if (count && ["in_progress", "review"].includes(node.displayStatus)) result.push(`${count} blocker${count === 1 ? "" : "s"}`);
-    if (node.readiness.status === "attention") result.push("Needs attention");
-    else if (node.readiness.status === "unknown" && ["in_progress", "review"].includes(node.displayStatus)) result.push("Readiness unknown");
+    const count = readiness.blockerIds.length;
+    const incomplete = readiness.reasons.includes("incomplete_data");
+    if (count) add(incomplete ? `Blocked · ${count} known blocker${count === 1 ? "" : "s"}` : `Blocked · ${count}`, "blocked");
+    if (readiness.status === "attention" || readiness.attentionIds?.length) add("Needs attention", "attention");
+    else if (!count) {
+      if (readiness.status === "clear" && workflow !== "unknown" && !readiness.reasons.length) add("Clear", "startable");
+      else add("Unknown", "unknown");
+    }
+    if (incomplete) add("Incomplete data", "unknown");
+    for (const reason of readiness.reasons) {
+      if (!["incomplete_data", "unknown_state", "canceled_blocker", "unknown_blocker", "unavailable_blocker"].includes(reason)) add(reason, "unknown");
+    }
   }
-  if (cycle) result.push(`Cycle ${cycle}`);
-  return result;
+  let stripe = Object.hasOwn(labels, node.displayStatus) ? node.displayStatus : "unknown";
+  // A fallback must never turn unknown workflow or unassessed evidence green.
+  if (stripe === "startable" && (!queued || node.scope !== "primary" || readiness.status !== "clear" || readiness.reasons.length)) stripe = "unknown";
+  const card = text("button", "", `card ${stripe} ${node.scope === "primary" ? "primary" : "context"}`);
+  card.type = "button";
+  const identifier = node.issue?.identifier || "Unavailable issue", title = node.issue?.title || "Known endpoint cannot be read";
+  card.append(text("strong", identifier), text("span", title, "title"));
+  const footer = text("span", "", "card-footer");
+  const milestone = node.issue ? milestoneName(node.issue.milestoneId, milestones) : "Milestone unknown";
+  const marker = text("span", "", "milestone-marker");
+  marker.style.setProperty("--milestone", milestoneColour(node.issue?.milestoneId));
+  marker.setAttribute("aria-hidden", "true");
+  footer.append(marker, text("span", milestone)); card.append(footer);
+  const tags = [];
+  if (node.scope !== "primary") tags.push(node.scope === "context" ? "External context" : "Unavailable");
+  if (cycle) tags.push(`Cycle ${cycle}`);
+  if (tags.length) card.append(text("small", tags.join(" · "), "card-badges"));
+  const flow = [valueLine(flowLabel, workflow, workflow === "queued" ? "unknown" : workflow)];
+  const unknownType = workflow === "unknown" && state ? `Unknown type · ${state.type || "not supplied"}` : "";
+  if (unknownType) flow.push(text("span", unknownType, "card-note"));
+  const pair = text("span", "", "card-fields");
+  pair.append(field("Workflow", "card-workflow", flow), field("Dependencies", "card-dependencies", dependencies));
+  card.append(pair);
+  card.title = `${identifier} · ${title}. Workflow: ${flowLabel}${unknownType ? ` (${unknownType})` : ""}. Dependencies: ${dependencyLabels.join("; ")}. Milestone: ${milestone}${tags.length ? `. ${tags.join(" · ")}` : ""}`;
+  card.setAttribute("aria-label", card.title);
+  card.classList.toggle("in-cycle", Boolean(cycle));
+  return card;
 }
 // Round the routed corners without changing the endpoints or the route's order.
 // In particular, back edges and self loops must still point to the stored target.
@@ -124,8 +196,9 @@ class DependencyMap {
     const changedQuery = this.query !== state.query; this.query = state.query;
     if (changedQuery) this.matchIndex = 0;
     this.matchIndex = Math.min(this.matchIndex, Math.max(0, state.matchingIds.length - 1));
-    if (this.snapshot !== state.snapshot) {
+    if (this.snapshot !== state.snapshot || this.milestones !== state.milestones) {
       this.snapshot = state.snapshot;
+      this.milestones = state.milestones;
       this.cycleNodes = new Map(); this.cycleEdges = new Map();
       state.snapshot?.cycles.forEach((cycle, i) => {
         cycle.nodeIds.forEach(id => this.cycleNodes.set(id, i + 1));
@@ -139,9 +212,17 @@ class DependencyMap {
         this.root.replaceChildren(text("p", prompt || (state.snapshot ? "No issues match this scope." : state.message)));
         this.feedback("empty", "");
       } else {
+        // Measure the same content/CSS used in the map before routing edges.
+        // Batch writes then reads so long titles and evidence wrap without a
+        // per-card layout flush or a guessed fixed height.
+        const measure = text("div", "", "graph card-measure");
+        measure.setAttribute("aria-hidden", "true"); measure.inert = true;
+        this.templates = new Map(state.snapshot.nodes.map(node => [node.id, cardContent(node, state.milestones, this.cycleNodes.get(node.id))]));
+        measure.append(...this.templates.values()); this.root.append(measure);
         this.nodes = state.snapshot.nodes.map(node => ({id: node.id, width: 284,
-          height: 122 + (badges(node, this.cycleNodes.get(node.id)).length ? 24 : 0),
+          height: Math.ceil(this.templates.get(node.id).getBoundingClientRect().height),
           displayStatus: node.displayStatus, group: node.issue?.milestoneId ?? ""}));
+        measure.remove();
         const key = JSON.stringify([state.snapshot.selection, this.nodes, state.snapshot.edges.map(e => [e.id, e.source, e.target])]);
         if (key !== this.geometryKey) {
           const scope = JSON.stringify(state.snapshot.selection);
@@ -248,22 +329,16 @@ class DependencyMap {
     }
     canvas.append(lines);
     for (const node of this.snapshot.nodes) {
-      const position = this.positions.get(node.id), cycle = this.cycleNodes.get(node.id);
-      const card = text("button", "", `card ${Object.hasOwn(labels, node.displayStatus) ? node.displayStatus : "unknown"} ${node.scope === "primary" ? "primary" : "context"}`);
-      card.style.setProperty("--milestone", milestoneColour(node.issue?.milestoneId));
+      const position = this.positions.get(node.id);
+      const card = this.templates.get(node.id).cloneNode(true);
       card.type = "button"; card.id = `issue-${node.id}`; card.dataset.issueId = node.id;
       card.style.left = `${position.x - position.width / 2}px`; card.style.top = `${position.y - position.height / 2}px`;
       card.style.width = `${position.width}px`; card.style.height = `${position.height}px`;
-      const identifier = node.issue?.identifier || "Unavailable issue", title = node.issue?.title || "Known endpoint cannot be read";
-      const status = labels[node.displayStatus] || labels.unknown;
-      card.append(text("strong", `${node.displayStatus === "done" ? "✓ " : node.displayStatus === "canceled" ? "× " : ""}${identifier}`),
-        text("span", title, "title"), text("small", node.issue?.state.name || "Status unknown", "card-status"));
-      const tags = badges(node, cycle);
-      if (tags.length) card.append(text("small", tags.join(" · "), "card-badges"));
-      card.title = `${identifier} · ${title} · ${status}${tags.length ? ` · ${tags.join(" · ")}` : ""}`;
-      card.setAttribute("aria-label", card.title);
-      card.classList.toggle("in-cycle", Boolean(cycle));
-      card.addEventListener("pointerenter", event => { if (event.pointerType !== "touch") { this.hovered = node.id; this.highlight(); } });
+      // Layout and keyboard panning can move cards beneath a stationary pointer.
+      // Only actual pointer movement should replace keyboard focus highlights.
+      card.addEventListener("pointermove", event => {
+        if (event.pointerType !== "touch" && this.hovered !== node.id) { this.hovered = node.id; this.highlight(); }
+      });
       card.addEventListener("pointerleave", () => { this.hovered = null; this.highlight(); });
       let pointerFocus = false;
       card.addEventListener("pointerdown", event => {
@@ -276,6 +351,7 @@ class DependencyMap {
         finally { pointerFocus = false; }
       });
       card.addEventListener("focus", () => {
+        this.hovered = null;
         this.focused = node.id;
         if (!pointerFocus) this.ensureVisible(node.id);
         this.highlight();

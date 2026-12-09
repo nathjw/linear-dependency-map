@@ -1,5 +1,11 @@
 :root {
   color-scheme:dark;
+  --state-done:#c4b5fd;
+  --state-progress:#83b8ff;
+  --state-blocked:#ffbf69;
+  --state-ready:#70e3b3;
+  --state-attention:#f0d976;
+  --state-unknown:#b3bfce;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   background:#0d1117;
   color:#e6edf3;
@@ -275,7 +281,7 @@ details[open]>summary::after {
   font-size:12px;
   margin:6px 0 12px;
 }
-.legend span:before {
+.legend > span:before {
   content:"";
   display:inline-block;
   vertical-align:middle;
@@ -285,29 +291,37 @@ details[open]>summary::after {
   margin-right:6px;
   background:var(--fill);
 }
+.legend .state-key {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:var(--fill);
+}
+.legend .state-key:before {
+  display:none;
+}
+#milestone-legend > span:before {
+  width:7px;
+  height:7px;
+  border-radius:2px;
+}
 .done {
-  --fill:#a371f7;
+  --fill:var(--state-done);
 }
-.in_progress {
-  --fill:#58a6ff;
-}
-.review {
-  --fill:#d2a8ff;
+.in_progress,.review {
+  --fill:var(--state-progress);
 }
 .startable {
-  --fill:#79c0ff;
+  --fill:var(--state-ready);
 }
 .blocked {
-  --fill:#8b949e;
+  --fill:var(--state-blocked);
 }
 .attention {
-  --fill:#e3b341;
+  --fill:var(--state-attention);
 }
-.unknown {
-  --fill:#6e7681;
-}
-.canceled {
-  --fill:#8b949e;
+.unknown,.canceled {
+  --fill:var(--state-unknown);
 }
 .workspace {
   display:grid;

@@ -86,12 +86,13 @@
           <summary>Status colours</summary>
           <div class="section-content">
             <div class="legend" aria-label="Issue colours">
-              <span class="done">Done</span><span class="in_progress">Started</span><span class="review">Mapped review</span>
-              <span class="startable">Dependency-clear queued</span><span class="blocked">Blocked</span>
+              <span class="done">Done</span><span class="in_progress">In progress</span><span class="review">In review</span>
+              <span class="startable">Ready</span><span class="blocked">Blocked</span>
               <span class="attention">Needs attention</span><span class="canceled">Cancelled / duplicate</span><span class="unknown">Unknown</span>
               <span class="incoming-key">Direct blockers</span><span class="outgoing-key">Directly unblocks</span>
               <span class="chain-key">Longest chain</span><span class="cycle-key">Cycle</span>
             </div>
+            <p class="hint">The stripe summarises state. Workflow and Dependencies show independent facts. Ready means queued work with clear dependencies in complete analysis; it does not imply priority or scheduling. External context is not assessed.</p>
             <p id="map-help" class="hint">Arrows: blocker → blocked issue. Drag to pan; wheel or +/− to zoom. Arrow keys pan the focused map; Home fits it. Select an issue for details; Escape clears selection.</p>
             <p id="chain-reason" class="hint"></p>
             <span id="last-success" class="hint"></span>

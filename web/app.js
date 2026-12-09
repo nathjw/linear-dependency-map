@@ -1,4 +1,4 @@
-import { renderMap, milestoneColour } from "./graph.js";
+import { renderMap, milestoneColour, milestoneName, stateIcon } from "./graph.js";
 import { SnapshotCache } from "./snapshot.js";
 
 const VERSION = "ldm.v1";
@@ -440,6 +440,11 @@ function safeLinearURL(value) {
     return url.protocol === "https:" && url.hostname === "linear.app" && !url.port && !url.username && !url.password ? url.href : null;
   } catch { return null; }
 }
+for (const item of document.querySelectorAll("#status-key .legend > span")) {
+  const status = item.className;
+  if (status.endsWith("-key")) continue;
+  item.classList.add("state-key"); item.prepend(stateIcon(status));
+}
 const readinessLabels = {clear: "Dependency-clear", blocked: "Blocked", attention: "Needs attention", unknown: "Unknown", not_applicable: "Not assessed"};
 const reasonLabels = {incomplete_data: "Dependency evidence is incomplete", unknown_state: "Unknown workflow state", canceled_blocker: "Cancelled prerequisite needs attention", unknown_blocker: "Prerequisite has an unknown state", unavailable_blocker: "Prerequisite is unavailable"};
 let detailSnapshot, detailId, detailStale;
@@ -467,8 +472,8 @@ function renderDetails() {
   if (state.stale || !Object.values(state.snapshot.meta.completeness).every(Boolean)) content.append(textElement("p", "This snapshot is stale or partial. Dependencies and status may be missing or out of date.", "notice"));
   if (issue) {
     const fields = document.createElement("dl");
-    const milestone = issue.milestoneId === null ? "No milestone" : state.milestones.find(m => m.id === issue.milestoneId)?.name || `Name unavailable (${issue.milestoneId})`;
-    for (const [label, value] of [["Status", `${issue.state.name} (${issue.state.type})`], ["Assignee", issue.assignee?.name || "Unassigned"], ["Milestone", milestone], ["Readiness", readinessLabels[node.readiness.status] || node.readiness.status]]) {
+    const milestone = milestoneName(issue.milestoneId, state.milestones);
+    for (const [label, value] of [["Status", `${issue.state.name} (${issue.state.type})`], ["Assignee", issue.assignee?.name || "Unassigned"], ["Milestone", milestone], ["Readiness", node.scope === "primary" && ["completed", "canceled"].includes(issue.state.type) ? "Not applicable" : readinessLabels[node.readiness.status] || node.readiness.status]]) {
       fields.append(textElement("dt", label), textElement("dd", value));
     }
     content.append(fields);
