@@ -1,23 +1,27 @@
 # Linear dependency map
 
-F0 foundation: one Go binary serving **demonstration data**, with no live Linear
-connection or credential access. The fixed preview follows the supplied dark,
-pastel-card reference. Real loading, credentials and interactive graph layout are
-later packages.
+One local Go binary with encrypted CLI credential setup and a loopback browser
+interface. A1 provides real identity validation and secure startup; full Linear
+selectors/map loading and interactive graph layout arrive in later packages.
+Embedded demonstration fixtures remain available without credentials.
+
+See [A1 setup, recovery and verification](docs/a1-runtime.md) for `ldm auth set`,
+`ldm serve`, `ldm auth clear`, and the remaining I1 desktop-keyring check.
 
 ## Build and run without credentials
 
-Baseline: Go **1.27.1**, Linux amd64 verified. F0 uses only the standard library;
-no Go modules, browser libraries, CDN, Node runtime or package install is needed
-to build/run. `.go-version`, `go.mod`, and CI select the Go baseline. Go's version
-directive is a minimum; use that exact toolchain for reproducible checks.
+Baseline: Go **1.27.1**, Linux amd64 verified. Pinned Go modules supply OS
+keyring, terminal input and file locking. No CDN or Node runtime is needed
+to run; the Go build downloads dependencies listed in `go.mod`/`go.sum`.
+`.go-version`, `go.mod`, and CI select the Go baseline. Go's version directive
+is a minimum; use that exact toolchain for reproducible checks.
 
 ```sh
 go build -trimpath -o bin/ldm ./cmd/ldm
 ./bin/ldm serve --fixture reference --no-open
 ```
 
-Open **http://127.0.0.1:8787**. F0 prints the URL and does not launch a browser.
+Open **http://127.0.0.1:8787**. The URL is printed; omit `--no-open` to launch a browser.
 `--port 0` chooses a free port; `--port 8788` chooses a different fixed port.
 The listener is always TCP/IPv4 `127.0.0.1`. Ctrl-C/SIGTERM shuts it down.
 Assets and fixtures are embedded: the executable works outside this checkout.
@@ -33,7 +37,8 @@ Assets and fixtures are embedded: the executable works outside this checkout.
 The recorded-case selector shows available expected-output variants. Arbitrary
 map selections without recorded expectations return 422. Fixture refresh returns
 the same timestamp/data; preferences last for this process only and never touch
-`~/.ldm`. `serve` without `--fixture` and `auth set/clear` fail explicitly in F0.
+`~/.ldm`. Live `serve` loads the key saved by `ldm auth set`. In A1, live identity
+is available while selectors/map calls explicitly report unavailable until A2.
 There is no environment-variable API key or browser credential form.
 
 ## Verification
@@ -59,11 +64,12 @@ Consume **`ldm.v1`** and **`ldm.fixture.v1`**, documented in
 [Linear schema evidence](docs/linear-schema.md) records public verification and
 remaining authenticated checks. No real API key is needed for F0.
 
-A1 will implement `ldm auth set`, `ldm auth clear`, and live `serve`: hidden CLI
+A1 implements `ldm auth set`, `ldm auth clear`, and identity-only live `serve`: hidden CLI
 input, validation, AES-256-GCM encrypted `~/.ldm/credentials.enc`, and a random
 encryption key held in the OS keyring. Linux needs a running user-session D-Bus
 Secret Service provider such as GNOME Keyring with an available/unlocked login
 collection ([keyring prerequisites](https://github.com/zalando/go-keyring#dependencies)).
-`internal/credentials.Keyring` is the injectable boundary. F0 does not install a
-keyring, select a third-party adapter, prompt for a key or access any credentials.
+`internal/credentials.Keyring` is the injectable boundary; the production adapter
+uses the OS keyring. A1 automated tests use isolated fakes; the opt-in desktop
+smoke check in the handoff remains for I1.
 No passphrase fallback, OAuth, mutations, exports or background sync is included.

@@ -1,12 +1,11 @@
-// Package credentials is owned by Lane 1 (A1). F0 defines only the OS boundary.
+// Package credentials protects local API credentials using the OS keyring.
 // Secrets must never be added to internal/contract or returned by HTTP handlers.
 package credentials
 
 import "context"
 
 // Keyring stores the random AES-256 key, not the encrypted credential file.
-// Implementations distinguish missing, locked and unavailable keyrings in A1.
-// Tests inject a fake; F0 never reads or writes the user's actual keyring.
+// Implementations return redacted, actionable errors. Tests inject a fake.
 type Keyring interface {
 	Get(ctx context.Context, service, account string) ([]byte, error)
 	Set(ctx context.Context, service, account string, key []byte) error
