@@ -54,6 +54,9 @@ func TestFixtureContracts(t *testing.T) {
 				counts := contract.Counts{}
 				nodes := map[contract.ID]contract.Node{}
 				for _, n := range m.Nodes {
+					if n.Issue != nil && n.Issue.UpdatedAt.After(m.Meta.FetchedAt) {
+						t.Fatal("fixture issue is newer than its represented snapshot", n.ID)
+					}
 					if _, ok := nodes[n.ID]; ok {
 						t.Fatal("duplicate node", n.ID)
 					}
