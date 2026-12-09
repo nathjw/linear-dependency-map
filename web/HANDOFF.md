@@ -2,9 +2,10 @@
 
 C1 builds on integrated F0 commit `2feb39027e73e9f696964a9e0eba56ee1f23a7f6`
 and consumes `ldm.v1` / `ldm.fixture.v1` unchanged. All changes are under `web`.
-The executable embeds `index.html`, `style.css`, `app.js` and `preview.js`.
-There are no CDN, host callback, icon library, browser credential or frontend
-runtime dependencies. CSS variables are defined locally for the status palette.
+C2 now embeds `index.html`, `style.css`, `graph.css`, `app.js`, `graph.js`,
+`layout-worker.js` and the pinned `vendor` assets. See [C2 verification](C2-VERIFICATION.md).
+No CDN, host callback, icon library, browser credential or Node runtime is
+required. CSS variables are defined locally for the status palette.
 
 ## Browser behavior
 
@@ -52,17 +53,17 @@ and opens with `noopener noreferrer`.
 ## C2 integration surface
 
 `app.js` owns selectors, requests, preferences, search and details.
-`preview.js` is a replaceable renderer called as:
+`graph.js` renders the map using the unchanged selection/detail callbacks:
 
 ```js
-renderPreview(document.getElementById("map"), state, selectIssue, emptyPrompt);
+renderMap(document.getElementById("map"), state, selectIssue, emptyPrompt);
 ```
 
-It currently uses optional F0 `/api/v1/demo` positions when the exact recorded
-selection is available. It otherwise renders a responsive issue card list.
-Demo failure/absence never blocks the application. It does not calculate layout,
-readiness, cycles or chains. C2 replaces this module/mount with its automatic map
-renderer and retains the semantic buttons/focus behavior.
+The renderer uses automatic Dagre placement, independent of optional fixture
+positions. Layout runs in a cancellable worker. It caches geometry across
+non-geometry publications and same-geometry refreshes; search and pins never
+trigger a new layout. `snapshotReceivedAt` is a browser-only performance timestamp
+recorded when the shell accepts a map response, never part of `ldm.v1`.
 
 `window.ldm` exposes:
 
@@ -84,7 +85,7 @@ selector catalogs, and optional `demo`. Pins are cleared on scope change and if
 removed by a refreshed snapshot. C2 should use `state.stale`, not just metadata,
 for freshness labels. State publications also occur for preference feedback;
 cache layout by snapshot, rather than re-laying out on every publication.
-Use `issue-${node.id}` for card IDs to retain the shell's focus-return fallback.
+Cards use `issue-${node.id}` to retain the shell's focus-return fallback.
 
 ## Verification
 
@@ -118,9 +119,9 @@ operation/C2 hooks. Desktop 1440×1100 and mobile 390×844 layouts were inspecte
 
 ## Remaining C2 / I1 assumptions
 
-- C2 owns production automatic layout, pan/zoom/fit, hover/focus edge highlights,
-  cycle/chain visuals and the 500-node/2,000-edge performance target. The fixed
-  fixture preview is not evidence of those capabilities.
+- C2 implements automatic layout, pan/zoom/fit, hover/focus edge highlights and
+  cycle/chain visuals. Its browser coverage and measured 500-node/2,000-edge
+  performance are recorded in [C2 verification](C2-VERIFICATION.md).
 - The API must keep full selector membership, effective map selection, stable IDs,
   explicit nulls/arrays, safe error envelopes and completeness metadata as frozen
   by F0. No server routes, graph algorithms or persistence adapters changed here.
