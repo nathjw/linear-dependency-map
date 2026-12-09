@@ -36,21 +36,65 @@ func (m *memoryKeyring) Set(_ context.Context, _, _ string, key []byte) error {
 func (m *memoryKeyring) Delete(context.Context, string, string) error { m.key = nil; return nil }
 
 type capture struct {
-	mu     sync.Mutex
-	buffer bytes.Buffer
-	urls   chan string
+	mu      sync.Mutex
+	buffer  bytes.Buffer
+	pending string
+	urls    chan string
 }
 
 func (c *capture) Write(b []byte) (int, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	n, err := c.buffer.Write(b)
-	if strings.HasPrefix(string(b), "http://") {
-		c.urls <- strings.TrimSpace(string(b))
+	// os/exec copies a byte stream: one Write may join multiple child writes,
+	// or split a URL. Detect startup only after receiving its complete line.
+	c.pending += string(b)
+	for {
+		line, rest, complete := strings.Cut(c.pending, "\n")
+		if !complete {
+			break
+		}
+		c.pending = rest
+		if strings.HasPrefix(line, "http://") {
+			c.urls <- strings.TrimSpace(line)
+		}
 	}
 	return n, err
 }
 func (c *capture) String() string { c.mu.Lock(); defer c.mu.Unlock(); return c.buffer.String() }
+
+func TestCaptureStartupURLAcrossPipeChunks(t *testing.T) {
+	for _, chunks := range [][]string{
+		{"Connected to Linear.\nhttp://127.0.0.1:12345\n"},
+		{"Connected to Lin", "ear.\nht", "tp://127.0.0.1:", "12345", "\n"},
+		{"http://127.0.0.", "1:12345\n"},
+	} {
+		output := &capture{urls: make(chan string, 1)}
+		for i, chunk := range chunks {
+			if _, err := output.Write([]byte(chunk)); err != nil {
+				t.Fatal(err)
+			}
+			if i < len(chunks)-1 {
+				select {
+				case <-output.urls:
+					t.Fatal("announced an incomplete URL")
+				default:
+				}
+			}
+		}
+		select {
+		case url := <-output.urls:
+			if url != "http://127.0.0.1:12345" {
+				t.Fatalf("incorrect startup URL: %q", url)
+			}
+		default:
+			t.Fatalf("startup URL lost across chunks: %q", chunks)
+		}
+		if output.String() != strings.Join(chunks, "") {
+			t.Fatal("captured output changed")
+		}
+	}
+}
 
 func newTestApp(t *testing.T) (application, *credentials.FileStore, *capture) {
 	t.Helper()

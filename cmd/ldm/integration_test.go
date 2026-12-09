@@ -511,7 +511,7 @@ func TestIntegratedCredentialProcessRestart(t *testing.T) {
 			stopped = true
 			t.Fatalf("process startup: %v %s", err, output.String())
 		case <-time.After(5 * time.Second):
-			t.Fatal("process startup timeout")
+			t.Fatalf("process startup timeout; captured output: %s", output.String())
 		}
 		return "", stop
 	}

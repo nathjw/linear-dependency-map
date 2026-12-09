@@ -85,6 +85,14 @@ All-vs-explicit-milestone mismatch); both were corrected before the passing run.
 No frontend production change was required. Graph and web component ownership
 was preserved; integration coverage lives under `cmd/ldm`.
 
+The first CI run exposed a subprocess-test output framing bug: the startup URL
+could arrive in the same pipe read as the preceding message, or span multiple
+reads. The capture helper now buffers complete lines. A deterministic regression
+reproduced the lost URL before the fix and checks joined/split chunks afterward;
+startup timeouts also include captured synthetic-process diagnostics.
+The parser/restart cases passed ten repetitions under `-race`, followed by the
+full Go race suite, vet, formatting and diff checks.
+
 Real desktop smoke command (passed independently of the fake-provider suites):
 
 ```sh
