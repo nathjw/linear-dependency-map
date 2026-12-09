@@ -18,6 +18,26 @@ function Get-SHA256([string] $Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
+function Restore-AssetLineEndings([string] $Path, [string] $ExpectedHash) {
+    $fullPath = (Get-Item -LiteralPath $Path).FullName
+    $original = [IO.File]::ReadAllBytes($fullPath)
+    # Latin-1 maps bytes one-to-one: only CRLF pairs change, even for non-ASCII data.
+    $encoding = [Text.Encoding]::GetEncoding(28591)
+    $normalized = $encoding.GetBytes($encoding.GetString($original).Replace("`r`n", "`n"))
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $hash = [BitConverter]::ToString($sha.ComputeHash($normalized)).Replace('-', '').ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+    }
+    if ($hash -ne $ExpectedHash) {
+        throw "Asset checksum mismatch: $Path (not just CRLF line endings; inspect or restore the original asset)."
+    }
+    # Repair older Windows checkouts only after proving the exact pinned bytes.
+    [IO.File]::WriteAllBytes($fullPath, $normalized)
+    Write-Host "Restored pinned LF line endings: $Path"
+}
+
 # Keep the caller's environment and location intact, including on failure.
 $buildEnvironment = @{
     GOENV = 'off'; GOWORK = 'off'; GOTOOLCHAIN = 'local'
@@ -63,7 +83,7 @@ try {
         }
         $digest, $path = $Matches[1], $Matches[2]
         if ((Get-SHA256 $path) -ne $digest) {
-            throw "Asset checksum mismatch: $path"
+            Restore-AssetLineEndings $path $digest
         }
     }
 

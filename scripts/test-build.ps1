@@ -29,6 +29,9 @@ function Assert-RejectedInput([string] $Path, [string] $Contents, [string] $Mess
         if (-not $failure -or $failure.ToString() -notlike "*$Message*") {
             throw "Expected build failure containing '$Message'; got '$failure'."
         }
+        if ([IO.File]::ReadAllText($Path) -cne $Contents) {
+            throw "Rejected input was rewritten: $Path"
+        }
         Assert-CallerState
     } finally {
         [IO.File]::WriteAllBytes($Path, $original)
@@ -45,6 +48,28 @@ try {
     Assert-CallerState
     $second = @($outputs | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash })
     if (($first -join ',') -ne ($second -join ',')) { throw 'Repeat build differs.' }
+
+    # Existing Windows clones can retain CRLF assets after adopting .gitattributes.
+    $assetBytes = @{}
+    try {
+        foreach ($name in @('dagre-1.1.8.min.js', 'dagre-LICENSE', 'graphlib-LICENSE')) {
+            $path = Join-Path $root "web/vendor/$name"
+            $assetBytes[$path] = [IO.File]::ReadAllBytes($path)
+            $text = [IO.File]::ReadAllText($path).Replace("`n", "`r`n")
+            [IO.File]::WriteAllText($path, $text, [Text.UTF8Encoding]::new($false))
+        }
+        & $build
+        Assert-CallerState
+        foreach ($path in $assetBytes.Keys) {
+            if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($path)) -cne [Convert]::ToBase64String($assetBytes[$path])) {
+                throw "CRLF repair did not restore the pinned bytes: $path"
+            }
+        }
+        $repaired = @($outputs | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash })
+        if (($first -join ',') -ne ($repaired -join ',')) { throw 'CRLF repair changed package outputs.' }
+    } finally {
+        foreach ($path in $assetBytes.Keys) { [IO.File]::WriteAllBytes($path, $assetBytes[$path]) }
+    }
 
     Expand-Archive -LiteralPath $outputs[1] -DestinationPath $temporary
     $package = Join-Path $temporary 'ldm-windows-amd64'
@@ -84,6 +109,9 @@ try {
     $newerMinimum = "$($installedVersion.Major).$($installedVersion.Minor).$($installedVersion.Build + 1)"
     Assert-RejectedInput (Join-Path $root '.go-version') $newerMinimum "Build requires go$newerMinimum"
     Assert-RejectedInput (Join-Path $root 'web/vendor/dagre-LICENSE') 'damaged asset' 'Asset checksum mismatch'
+    $bundle = Join-Path $root 'web/vendor/dagre-1.1.8.min.js'
+    $modifiedBundle = [IO.File]::ReadAllText($bundle).Replace("`n", "`r`n") + "`r`n// unexpected edit"
+    Assert-RejectedInput $bundle $modifiedBundle 'not just CRLF line endings'
     Assert-RejectedInput (Join-Path $root 'cmd/ldm/main.go') 'invalid Go source' 'go build'
     $afterFailures = @($outputs | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash })
     if (($first -join ',') -ne ($afterFailures -join ',')) { throw 'Failed build replaced valid outputs.' }
