@@ -1,0 +1,2403 @@
+{
+  "fixtureVersion": "ldm.fixture.v1",
+  "name": "reference",
+  "description": "26 demonstrative issues adapted from the supplied OAuth reference. Fixed preview positions only; derived semantics follow the approved plan.",
+  "catalog": {
+    "identity": {
+      "user": {
+        "id": "demo-user",
+        "name": "Demo User"
+      },
+      "workspace": {
+        "id": "demo-workspace",
+        "name": "Demonstration workspace"
+      }
+    },
+    "teams": [
+      {
+        "id": "team-a",
+        "key": "OAUTH",
+        "name": "Platform (demo)"
+      },
+      {
+        "id": "team-b",
+        "key": "APP",
+        "name": "Applications (demo)"
+      }
+    ],
+    "projects": [
+      {
+        "id": "project-a",
+        "name": "OAuth foundation (demo)",
+        "teamIds": [
+          "team-a",
+          "team-b"
+        ]
+      },
+      {
+        "id": "project-other",
+        "name": "External project (demo)",
+        "teamIds": [
+          "team-b"
+        ]
+      }
+    ],
+    "milestones": [
+      {
+        "id": "m1",
+        "name": "Foundation",
+        "projectId": "project-a"
+      },
+      {
+        "id": "m2",
+        "name": "Delivery",
+        "projectId": "project-a"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "all",
+      "input": {
+        "meta": {
+          "contractVersion": "ldm.v1",
+          "source": "fixture",
+          "fetchedAt": "2026-12-09T00:00:00Z",
+          "lastSuccessfulAt": "2026-12-09T00:00:00Z",
+          "stale": false,
+          "completeness": {
+            "issues": true,
+            "relations": true,
+            "endpoints": true
+          },
+          "warnings": []
+        },
+        "identity": {
+          "user": {
+            "id": "demo-user",
+            "name": "Demo User"
+          },
+          "workspace": {
+            "id": "demo-workspace",
+            "name": "Demonstration workspace"
+          }
+        },
+        "selection": {
+          "teamId": "team-a",
+          "projectId": "project-a",
+          "milestones": {
+            "mode": "all",
+            "ids": [],
+            "includeNoMilestone": true
+          }
+        },
+        "issues": [
+          {
+            "id": "i1",
+            "identifier": "OAUTH-1",
+            "title": "Rename ns",
+            "url": "https://linear.app/demo/issue/OAUTH-1",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i3",
+            "identifier": "OAUTH-3",
+            "title": "Audit events",
+            "url": "https://linear.app/demo/issue/OAUTH-3",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i5",
+            "identifier": "OAUTH-5",
+            "title": "Primitives",
+            "url": "https://linear.app/demo/issue/OAUTH-5",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i2",
+            "identifier": "OAUTH-2",
+            "title": "Dialog",
+            "url": "https://linear.app/demo/issue/OAUTH-2",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i23",
+            "identifier": "OAUTH-23",
+            "title": "Sign-in url",
+            "url": "https://linear.app/demo/issue/OAUTH-23",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i24",
+            "identifier": "OAUTH-24",
+            "title": "Docs",
+            "url": "https://linear.app/demo/issue/OAUTH-24",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i6",
+            "identifier": "OAUTH-6",
+            "title": "Registry",
+            "url": "https://linear.app/demo/issue/OAUTH-6",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i7",
+            "identifier": "OAUTH-7",
+            "title": "Toggle",
+            "url": "https://linear.app/demo/issue/OAUTH-7",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i8",
+            "identifier": "OAUTH-8",
+            "title": "Tokens",
+            "url": "https://linear.app/demo/issue/OAUTH-8",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i9",
+            "identifier": "OAUTH-9",
+            "title": "Scope map",
+            "url": "https://linear.app/demo/issue/OAUTH-9",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i10",
+            "identifier": "OAUTH-10",
+            "title": "Cred guards",
+            "url": "https://linear.app/demo/issue/OAUTH-10",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i4",
+            "identifier": "OAUTH-4",
+            "title": "Test harness",
+            "url": "https://linear.app/demo/issue/OAUTH-4",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i11",
+            "identifier": "OAUTH-11",
+            "title": "Persistence",
+            "url": "https://linear.app/demo/issue/OAUTH-11",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i13",
+            "identifier": "OAUTH-13",
+            "title": "CIMD",
+            "url": "https://linear.app/demo/issue/OAUTH-13",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i14",
+            "identifier": "OAUTH-14",
+            "title": "MCP resource",
+            "url": "https://linear.app/demo/issue/OAUTH-14",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i12",
+            "identifier": "OAUTH-12",
+            "title": "Cleanup",
+            "url": "https://linear.app/demo/issue/OAUTH-12",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m2",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i15",
+            "identifier": "OAUTH-15",
+            "title": "Discovery",
+            "url": "https://linear.app/demo/issue/OAUTH-15",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m2",
+            "state": {
+              "id": "state-review",
+              "name": "In Review",
+              "type": "started",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i18",
+            "identifier": "OAUTH-18",
+            "title": "Consent BFF",
+            "url": "https://linear.app/demo/issue/OAUTH-18",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m2",
+            "state": {
+              "id": "state-completed",
+              "name": "Done",
+              "type": "completed",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i20",
+            "identifier": "OAUTH-20",
+            "title": "401 wiring",
+            "url": "https://linear.app/demo/issue/OAUTH-20",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m2",
+            "state": {
+              "id": "state-started",
+              "name": "In Progress",
+              "type": "started",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i16",
+            "identifier": "OAUTH-16",
+            "title": "Token ep",
+            "url": "https://linear.app/demo/issue/OAUTH-16",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m2",
+            "state": {
+              "id": "state-review",
+              "name": "In Review",
+              "type": "started",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i17",
+            "identifier": "OAUTH-17",
+            "title": "Revoke ep",
+            "url": "https://linear.app/demo/issue/OAUTH-17",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m2",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i19",
+            "identifier": "OAUTH-19",
+            "title": "Authorize ep",
+            "url": "https://linear.app/demo/issue/OAUTH-19",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m2",
+            "state": {
+              "id": "state-started",
+              "name": "In Progress",
+              "type": "started",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i21",
+            "identifier": "OAUTH-21",
+            "title": "Repo client",
+            "url": "https://linear.app/demo/issue/OAUTH-21",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m2",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i26",
+            "identifier": "OAUTH-26",
+            "title": "Throttling",
+            "url": "https://linear.app/demo/issue/OAUTH-26",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m2",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i22",
+            "identifier": "OAUTH-22",
+            "title": "Consent UI",
+            "url": "https://linear.app/demo/issue/OAUTH-22",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m2",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "i25",
+            "identifier": "OAUTH-25",
+            "title": "E2E + enable",
+            "url": "https://linear.app/demo/issue/OAUTH-25",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m2",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          }
+        ],
+        "relations": [
+          {
+            "id": "r-i5-i6",
+            "type": "blocks",
+            "issueId": "i5",
+            "relatedIssueId": "i6",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i6-i7",
+            "type": "blocks",
+            "issueId": "i6",
+            "relatedIssueId": "i7",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i6-i8",
+            "type": "blocks",
+            "issueId": "i6",
+            "relatedIssueId": "i8",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i6-i11",
+            "type": "blocks",
+            "issueId": "i6",
+            "relatedIssueId": "i11",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i6-i13",
+            "type": "blocks",
+            "issueId": "i6",
+            "relatedIssueId": "i13",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i6-i14",
+            "type": "blocks",
+            "issueId": "i6",
+            "relatedIssueId": "i14",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i6-i4",
+            "type": "blocks",
+            "issueId": "i6",
+            "relatedIssueId": "i4",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i6-i9",
+            "type": "blocks",
+            "issueId": "i6",
+            "relatedIssueId": "i9",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i6-i10",
+            "type": "blocks",
+            "issueId": "i6",
+            "relatedIssueId": "i10",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i7-i4",
+            "type": "blocks",
+            "issueId": "i7",
+            "relatedIssueId": "i4",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i7-i15",
+            "type": "blocks",
+            "issueId": "i7",
+            "relatedIssueId": "i15",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i7-i18",
+            "type": "blocks",
+            "issueId": "i7",
+            "relatedIssueId": "i18",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i7-i20",
+            "type": "blocks",
+            "issueId": "i7",
+            "relatedIssueId": "i20",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i8-i14",
+            "type": "blocks",
+            "issueId": "i8",
+            "relatedIssueId": "i14",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i8-i16",
+            "type": "blocks",
+            "issueId": "i8",
+            "relatedIssueId": "i16",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i8-i17",
+            "type": "blocks",
+            "issueId": "i8",
+            "relatedIssueId": "i17",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i8-i20",
+            "type": "blocks",
+            "issueId": "i8",
+            "relatedIssueId": "i20",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i9-i14",
+            "type": "blocks",
+            "issueId": "i9",
+            "relatedIssueId": "i14",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i9-i18",
+            "type": "blocks",
+            "issueId": "i9",
+            "relatedIssueId": "i18",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i10-i18",
+            "type": "blocks",
+            "issueId": "i10",
+            "relatedIssueId": "i18",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i10-i20",
+            "type": "blocks",
+            "issueId": "i10",
+            "relatedIssueId": "i20",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i3-i14",
+            "type": "blocks",
+            "issueId": "i3",
+            "relatedIssueId": "i14",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i3-i16",
+            "type": "blocks",
+            "issueId": "i3",
+            "relatedIssueId": "i16",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i3-i18",
+            "type": "blocks",
+            "issueId": "i3",
+            "relatedIssueId": "i18",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i5-i13",
+            "type": "blocks",
+            "issueId": "i5",
+            "relatedIssueId": "i13",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i5-i18",
+            "type": "blocks",
+            "issueId": "i5",
+            "relatedIssueId": "i18",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i4-i13",
+            "type": "blocks",
+            "issueId": "i4",
+            "relatedIssueId": "i13",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i4-i11",
+            "type": "blocks",
+            "issueId": "i4",
+            "relatedIssueId": "i11",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i11-i12",
+            "type": "blocks",
+            "issueId": "i11",
+            "relatedIssueId": "i12",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i11-i16",
+            "type": "blocks",
+            "issueId": "i11",
+            "relatedIssueId": "i16",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i11-i18",
+            "type": "blocks",
+            "issueId": "i11",
+            "relatedIssueId": "i18",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i11-i19",
+            "type": "blocks",
+            "issueId": "i11",
+            "relatedIssueId": "i19",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i13-i19",
+            "type": "blocks",
+            "issueId": "i13",
+            "relatedIssueId": "i19",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i13-i25",
+            "type": "blocks",
+            "issueId": "i13",
+            "relatedIssueId": "i25",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i14-i15",
+            "type": "blocks",
+            "issueId": "i14",
+            "relatedIssueId": "i15",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i14-i16",
+            "type": "blocks",
+            "issueId": "i14",
+            "relatedIssueId": "i16",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i14-i17",
+            "type": "blocks",
+            "issueId": "i14",
+            "relatedIssueId": "i17",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i14-i18",
+            "type": "blocks",
+            "issueId": "i14",
+            "relatedIssueId": "i18",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i14-i19",
+            "type": "blocks",
+            "issueId": "i14",
+            "relatedIssueId": "i19",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i14-i20",
+            "type": "blocks",
+            "issueId": "i14",
+            "relatedIssueId": "i20",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i15-i16",
+            "type": "blocks",
+            "issueId": "i15",
+            "relatedIssueId": "i16",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i15-i17",
+            "type": "blocks",
+            "issueId": "i15",
+            "relatedIssueId": "i17",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i15-i19",
+            "type": "blocks",
+            "issueId": "i15",
+            "relatedIssueId": "i19",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i18-i21",
+            "type": "blocks",
+            "issueId": "i18",
+            "relatedIssueId": "i21",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i18-i25",
+            "type": "blocks",
+            "issueId": "i18",
+            "relatedIssueId": "i25",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i2-i22",
+            "type": "blocks",
+            "issueId": "i2",
+            "relatedIssueId": "i22",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i21-i22",
+            "type": "blocks",
+            "issueId": "i21",
+            "relatedIssueId": "i22",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i20-i26",
+            "type": "blocks",
+            "issueId": "i20",
+            "relatedIssueId": "i26",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i16-i25",
+            "type": "blocks",
+            "issueId": "i16",
+            "relatedIssueId": "i25",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i17-i25",
+            "type": "blocks",
+            "issueId": "i17",
+            "relatedIssueId": "i25",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i19-i25",
+            "type": "blocks",
+            "issueId": "i19",
+            "relatedIssueId": "i25",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i20-i25",
+            "type": "blocks",
+            "issueId": "i20",
+            "relatedIssueId": "i25",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i12-i25",
+            "type": "blocks",
+            "issueId": "i12",
+            "relatedIssueId": "i25",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i4-i25",
+            "type": "blocks",
+            "issueId": "i4",
+            "relatedIssueId": "i25",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i22-i25",
+            "type": "blocks",
+            "issueId": "i22",
+            "relatedIssueId": "i25",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-i23-i25",
+            "type": "blocks",
+            "issueId": "i23",
+            "relatedIssueId": "i25",
+            "observedVia": "relations"
+          }
+        ],
+        "unavailable": [],
+        "review": {
+          "stateIdsByTeam": {}
+        }
+      },
+      "expected": {
+        "meta": {
+          "contractVersion": "ldm.v1",
+          "source": "fixture",
+          "fetchedAt": "2026-12-09T00:00:00Z",
+          "lastSuccessfulAt": "2026-12-09T00:00:00Z",
+          "stale": false,
+          "completeness": {
+            "issues": true,
+            "relations": true,
+            "endpoints": true
+          },
+          "warnings": []
+        },
+        "selection": {
+          "teamId": "team-a",
+          "projectId": "project-a",
+          "milestones": {
+            "mode": "all",
+            "ids": [],
+            "includeNoMilestone": true
+          }
+        },
+        "nodes": [
+          {
+            "id": "i1",
+            "scope": "primary",
+            "issue": {
+              "id": "i1",
+              "identifier": "OAUTH-1",
+              "title": "Rename ns",
+              "url": "https://linear.app/demo/issue/OAUTH-1",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i10",
+            "scope": "primary",
+            "issue": {
+              "id": "i10",
+              "identifier": "OAUTH-10",
+              "title": "Cred guards",
+              "url": "https://linear.app/demo/issue/OAUTH-10",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i11",
+            "scope": "primary",
+            "issue": {
+              "id": "i11",
+              "identifier": "OAUTH-11",
+              "title": "Persistence",
+              "url": "https://linear.app/demo/issue/OAUTH-11",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i12",
+            "scope": "primary",
+            "issue": {
+              "id": "i12",
+              "identifier": "OAUTH-12",
+              "title": "Cleanup",
+              "url": "https://linear.app/demo/issue/OAUTH-12",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m2",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i13",
+            "scope": "primary",
+            "issue": {
+              "id": "i13",
+              "identifier": "OAUTH-13",
+              "title": "CIMD",
+              "url": "https://linear.app/demo/issue/OAUTH-13",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i14",
+            "scope": "primary",
+            "issue": {
+              "id": "i14",
+              "identifier": "OAUTH-14",
+              "title": "MCP resource",
+              "url": "https://linear.app/demo/issue/OAUTH-14",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i15",
+            "scope": "primary",
+            "issue": {
+              "id": "i15",
+              "identifier": "OAUTH-15",
+              "title": "Discovery",
+              "url": "https://linear.app/demo/issue/OAUTH-15",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m2",
+              "state": {
+                "id": "state-review",
+                "name": "In Review",
+                "type": "started",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "review"
+          },
+          {
+            "id": "i16",
+            "scope": "primary",
+            "issue": {
+              "id": "i16",
+              "identifier": "OAUTH-16",
+              "title": "Token ep",
+              "url": "https://linear.app/demo/issue/OAUTH-16",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m2",
+              "state": {
+                "id": "state-review",
+                "name": "In Review",
+                "type": "started",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "i15"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "review"
+          },
+          {
+            "id": "i17",
+            "scope": "primary",
+            "issue": {
+              "id": "i17",
+              "identifier": "OAUTH-17",
+              "title": "Revoke ep",
+              "url": "https://linear.app/demo/issue/OAUTH-17",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m2",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "i15"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "i18",
+            "scope": "primary",
+            "issue": {
+              "id": "i18",
+              "identifier": "OAUTH-18",
+              "title": "Consent BFF",
+              "url": "https://linear.app/demo/issue/OAUTH-18",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m2",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i19",
+            "scope": "primary",
+            "issue": {
+              "id": "i19",
+              "identifier": "OAUTH-19",
+              "title": "Authorize ep",
+              "url": "https://linear.app/demo/issue/OAUTH-19",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m2",
+              "state": {
+                "id": "state-started",
+                "name": "In Progress",
+                "type": "started",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "i15"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "in_progress"
+          },
+          {
+            "id": "i2",
+            "scope": "primary",
+            "issue": {
+              "id": "i2",
+              "identifier": "OAUTH-2",
+              "title": "Dialog",
+              "url": "https://linear.app/demo/issue/OAUTH-2",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "startable"
+          },
+          {
+            "id": "i20",
+            "scope": "primary",
+            "issue": {
+              "id": "i20",
+              "identifier": "OAUTH-20",
+              "title": "401 wiring",
+              "url": "https://linear.app/demo/issue/OAUTH-20",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m2",
+              "state": {
+                "id": "state-started",
+                "name": "In Progress",
+                "type": "started",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "in_progress"
+          },
+          {
+            "id": "i21",
+            "scope": "primary",
+            "issue": {
+              "id": "i21",
+              "identifier": "OAUTH-21",
+              "title": "Repo client",
+              "url": "https://linear.app/demo/issue/OAUTH-21",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m2",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "startable"
+          },
+          {
+            "id": "i22",
+            "scope": "primary",
+            "issue": {
+              "id": "i22",
+              "identifier": "OAUTH-22",
+              "title": "Consent UI",
+              "url": "https://linear.app/demo/issue/OAUTH-22",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m2",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "i2",
+                "i21"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "i23",
+            "scope": "primary",
+            "issue": {
+              "id": "i23",
+              "identifier": "OAUTH-23",
+              "title": "Sign-in url",
+              "url": "https://linear.app/demo/issue/OAUTH-23",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "startable"
+          },
+          {
+            "id": "i24",
+            "scope": "primary",
+            "issue": {
+              "id": "i24",
+              "identifier": "OAUTH-24",
+              "title": "Docs",
+              "url": "https://linear.app/demo/issue/OAUTH-24",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "startable"
+          },
+          {
+            "id": "i25",
+            "scope": "primary",
+            "issue": {
+              "id": "i25",
+              "identifier": "OAUTH-25",
+              "title": "E2E + enable",
+              "url": "https://linear.app/demo/issue/OAUTH-25",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m2",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "i16",
+                "i17",
+                "i19",
+                "i20",
+                "i22",
+                "i23"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "i26",
+            "scope": "primary",
+            "issue": {
+              "id": "i26",
+              "identifier": "OAUTH-26",
+              "title": "Throttling",
+              "url": "https://linear.app/demo/issue/OAUTH-26",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m2",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "i20"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "i3",
+            "scope": "primary",
+            "issue": {
+              "id": "i3",
+              "identifier": "OAUTH-3",
+              "title": "Audit events",
+              "url": "https://linear.app/demo/issue/OAUTH-3",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i4",
+            "scope": "primary",
+            "issue": {
+              "id": "i4",
+              "identifier": "OAUTH-4",
+              "title": "Test harness",
+              "url": "https://linear.app/demo/issue/OAUTH-4",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i5",
+            "scope": "primary",
+            "issue": {
+              "id": "i5",
+              "identifier": "OAUTH-5",
+              "title": "Primitives",
+              "url": "https://linear.app/demo/issue/OAUTH-5",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i6",
+            "scope": "primary",
+            "issue": {
+              "id": "i6",
+              "identifier": "OAUTH-6",
+              "title": "Registry",
+              "url": "https://linear.app/demo/issue/OAUTH-6",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i7",
+            "scope": "primary",
+            "issue": {
+              "id": "i7",
+              "identifier": "OAUTH-7",
+              "title": "Toggle",
+              "url": "https://linear.app/demo/issue/OAUTH-7",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i8",
+            "scope": "primary",
+            "issue": {
+              "id": "i8",
+              "identifier": "OAUTH-8",
+              "title": "Tokens",
+              "url": "https://linear.app/demo/issue/OAUTH-8",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          },
+          {
+            "id": "i9",
+            "scope": "primary",
+            "issue": {
+              "id": "i9",
+              "identifier": "OAUTH-9",
+              "title": "Scope map",
+              "url": "https://linear.app/demo/issue/OAUTH-9",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-completed",
+                "name": "Done",
+                "type": "completed",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "not_applicable",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "done"
+          }
+        ],
+        "edges": [
+          {
+            "id": "i10->i18",
+            "source": "i10",
+            "target": "i18",
+            "relationIds": [
+              "r-i10-i18"
+            ]
+          },
+          {
+            "id": "i10->i20",
+            "source": "i10",
+            "target": "i20",
+            "relationIds": [
+              "r-i10-i20"
+            ]
+          },
+          {
+            "id": "i11->i12",
+            "source": "i11",
+            "target": "i12",
+            "relationIds": [
+              "r-i11-i12"
+            ]
+          },
+          {
+            "id": "i11->i16",
+            "source": "i11",
+            "target": "i16",
+            "relationIds": [
+              "r-i11-i16"
+            ]
+          },
+          {
+            "id": "i11->i18",
+            "source": "i11",
+            "target": "i18",
+            "relationIds": [
+              "r-i11-i18"
+            ]
+          },
+          {
+            "id": "i11->i19",
+            "source": "i11",
+            "target": "i19",
+            "relationIds": [
+              "r-i11-i19"
+            ]
+          },
+          {
+            "id": "i12->i25",
+            "source": "i12",
+            "target": "i25",
+            "relationIds": [
+              "r-i12-i25"
+            ]
+          },
+          {
+            "id": "i13->i19",
+            "source": "i13",
+            "target": "i19",
+            "relationIds": [
+              "r-i13-i19"
+            ]
+          },
+          {
+            "id": "i13->i25",
+            "source": "i13",
+            "target": "i25",
+            "relationIds": [
+              "r-i13-i25"
+            ]
+          },
+          {
+            "id": "i14->i15",
+            "source": "i14",
+            "target": "i15",
+            "relationIds": [
+              "r-i14-i15"
+            ]
+          },
+          {
+            "id": "i14->i16",
+            "source": "i14",
+            "target": "i16",
+            "relationIds": [
+              "r-i14-i16"
+            ]
+          },
+          {
+            "id": "i14->i17",
+            "source": "i14",
+            "target": "i17",
+            "relationIds": [
+              "r-i14-i17"
+            ]
+          },
+          {
+            "id": "i14->i18",
+            "source": "i14",
+            "target": "i18",
+            "relationIds": [
+              "r-i14-i18"
+            ]
+          },
+          {
+            "id": "i14->i19",
+            "source": "i14",
+            "target": "i19",
+            "relationIds": [
+              "r-i14-i19"
+            ]
+          },
+          {
+            "id": "i14->i20",
+            "source": "i14",
+            "target": "i20",
+            "relationIds": [
+              "r-i14-i20"
+            ]
+          },
+          {
+            "id": "i15->i16",
+            "source": "i15",
+            "target": "i16",
+            "relationIds": [
+              "r-i15-i16"
+            ]
+          },
+          {
+            "id": "i15->i17",
+            "source": "i15",
+            "target": "i17",
+            "relationIds": [
+              "r-i15-i17"
+            ]
+          },
+          {
+            "id": "i15->i19",
+            "source": "i15",
+            "target": "i19",
+            "relationIds": [
+              "r-i15-i19"
+            ]
+          },
+          {
+            "id": "i16->i25",
+            "source": "i16",
+            "target": "i25",
+            "relationIds": [
+              "r-i16-i25"
+            ]
+          },
+          {
+            "id": "i17->i25",
+            "source": "i17",
+            "target": "i25",
+            "relationIds": [
+              "r-i17-i25"
+            ]
+          },
+          {
+            "id": "i18->i21",
+            "source": "i18",
+            "target": "i21",
+            "relationIds": [
+              "r-i18-i21"
+            ]
+          },
+          {
+            "id": "i18->i25",
+            "source": "i18",
+            "target": "i25",
+            "relationIds": [
+              "r-i18-i25"
+            ]
+          },
+          {
+            "id": "i19->i25",
+            "source": "i19",
+            "target": "i25",
+            "relationIds": [
+              "r-i19-i25"
+            ]
+          },
+          {
+            "id": "i2->i22",
+            "source": "i2",
+            "target": "i22",
+            "relationIds": [
+              "r-i2-i22"
+            ]
+          },
+          {
+            "id": "i20->i25",
+            "source": "i20",
+            "target": "i25",
+            "relationIds": [
+              "r-i20-i25"
+            ]
+          },
+          {
+            "id": "i20->i26",
+            "source": "i20",
+            "target": "i26",
+            "relationIds": [
+              "r-i20-i26"
+            ]
+          },
+          {
+            "id": "i21->i22",
+            "source": "i21",
+            "target": "i22",
+            "relationIds": [
+              "r-i21-i22"
+            ]
+          },
+          {
+            "id": "i22->i25",
+            "source": "i22",
+            "target": "i25",
+            "relationIds": [
+              "r-i22-i25"
+            ]
+          },
+          {
+            "id": "i23->i25",
+            "source": "i23",
+            "target": "i25",
+            "relationIds": [
+              "r-i23-i25"
+            ]
+          },
+          {
+            "id": "i3->i14",
+            "source": "i3",
+            "target": "i14",
+            "relationIds": [
+              "r-i3-i14"
+            ]
+          },
+          {
+            "id": "i3->i16",
+            "source": "i3",
+            "target": "i16",
+            "relationIds": [
+              "r-i3-i16"
+            ]
+          },
+          {
+            "id": "i3->i18",
+            "source": "i3",
+            "target": "i18",
+            "relationIds": [
+              "r-i3-i18"
+            ]
+          },
+          {
+            "id": "i4->i11",
+            "source": "i4",
+            "target": "i11",
+            "relationIds": [
+              "r-i4-i11"
+            ]
+          },
+          {
+            "id": "i4->i13",
+            "source": "i4",
+            "target": "i13",
+            "relationIds": [
+              "r-i4-i13"
+            ]
+          },
+          {
+            "id": "i4->i25",
+            "source": "i4",
+            "target": "i25",
+            "relationIds": [
+              "r-i4-i25"
+            ]
+          },
+          {
+            "id": "i5->i13",
+            "source": "i5",
+            "target": "i13",
+            "relationIds": [
+              "r-i5-i13"
+            ]
+          },
+          {
+            "id": "i5->i18",
+            "source": "i5",
+            "target": "i18",
+            "relationIds": [
+              "r-i5-i18"
+            ]
+          },
+          {
+            "id": "i5->i6",
+            "source": "i5",
+            "target": "i6",
+            "relationIds": [
+              "r-i5-i6"
+            ]
+          },
+          {
+            "id": "i6->i10",
+            "source": "i6",
+            "target": "i10",
+            "relationIds": [
+              "r-i6-i10"
+            ]
+          },
+          {
+            "id": "i6->i11",
+            "source": "i6",
+            "target": "i11",
+            "relationIds": [
+              "r-i6-i11"
+            ]
+          },
+          {
+            "id": "i6->i13",
+            "source": "i6",
+            "target": "i13",
+            "relationIds": [
+              "r-i6-i13"
+            ]
+          },
+          {
+            "id": "i6->i14",
+            "source": "i6",
+            "target": "i14",
+            "relationIds": [
+              "r-i6-i14"
+            ]
+          },
+          {
+            "id": "i6->i4",
+            "source": "i6",
+            "target": "i4",
+            "relationIds": [
+              "r-i6-i4"
+            ]
+          },
+          {
+            "id": "i6->i7",
+            "source": "i6",
+            "target": "i7",
+            "relationIds": [
+              "r-i6-i7"
+            ]
+          },
+          {
+            "id": "i6->i8",
+            "source": "i6",
+            "target": "i8",
+            "relationIds": [
+              "r-i6-i8"
+            ]
+          },
+          {
+            "id": "i6->i9",
+            "source": "i6",
+            "target": "i9",
+            "relationIds": [
+              "r-i6-i9"
+            ]
+          },
+          {
+            "id": "i7->i15",
+            "source": "i7",
+            "target": "i15",
+            "relationIds": [
+              "r-i7-i15"
+            ]
+          },
+          {
+            "id": "i7->i18",
+            "source": "i7",
+            "target": "i18",
+            "relationIds": [
+              "r-i7-i18"
+            ]
+          },
+          {
+            "id": "i7->i20",
+            "source": "i7",
+            "target": "i20",
+            "relationIds": [
+              "r-i7-i20"
+            ]
+          },
+          {
+            "id": "i7->i4",
+            "source": "i7",
+            "target": "i4",
+            "relationIds": [
+              "r-i7-i4"
+            ]
+          },
+          {
+            "id": "i8->i14",
+            "source": "i8",
+            "target": "i14",
+            "relationIds": [
+              "r-i8-i14"
+            ]
+          },
+          {
+            "id": "i8->i16",
+            "source": "i8",
+            "target": "i16",
+            "relationIds": [
+              "r-i8-i16"
+            ]
+          },
+          {
+            "id": "i8->i17",
+            "source": "i8",
+            "target": "i17",
+            "relationIds": [
+              "r-i8-i17"
+            ]
+          },
+          {
+            "id": "i8->i20",
+            "source": "i8",
+            "target": "i20",
+            "relationIds": [
+              "r-i8-i20"
+            ]
+          },
+          {
+            "id": "i9->i14",
+            "source": "i9",
+            "target": "i14",
+            "relationIds": [
+              "r-i9-i14"
+            ]
+          },
+          {
+            "id": "i9->i18",
+            "source": "i9",
+            "target": "i18",
+            "relationIds": [
+              "r-i9-i18"
+            ]
+          }
+        ],
+        "cycles": [],
+        "longestChain": {
+          "status": "available",
+          "reason": "",
+          "length": 3,
+          "nodeIds": [
+            "i15",
+            "i16",
+            "i17",
+            "i19",
+            "i2",
+            "i21",
+            "i22",
+            "i25"
+          ],
+          "edgeIds": [
+            "i15->i16",
+            "i15->i17",
+            "i15->i19",
+            "i16->i25",
+            "i17->i25",
+            "i19->i25",
+            "i2->i22",
+            "i21->i22",
+            "i22->i25"
+          ]
+        },
+        "counts": {
+          "primary": 26,
+          "context": 0,
+          "unavailable": 0
+        }
+      },
+      "positions": {
+        "i1": {
+          "x": 12,
+          "y": 30
+        },
+        "i3": {
+          "x": 192,
+          "y": 30
+        },
+        "i5": {
+          "x": 372,
+          "y": 30
+        },
+        "i2": {
+          "x": 552,
+          "y": 30
+        },
+        "i23": {
+          "x": 732,
+          "y": 30
+        },
+        "i24": {
+          "x": 912,
+          "y": 30
+        },
+        "i6": {
+          "x": 462,
+          "y": 142
+        },
+        "i7": {
+          "x": 57,
+          "y": 254
+        },
+        "i8": {
+          "x": 327,
+          "y": 254
+        },
+        "i9": {
+          "x": 597,
+          "y": 254
+        },
+        "i10": {
+          "x": 867,
+          "y": 254
+        },
+        "i4": {
+          "x": 57,
+          "y": 366
+        },
+        "i11": {
+          "x": 327,
+          "y": 366
+        },
+        "i13": {
+          "x": 597,
+          "y": 366
+        },
+        "i14": {
+          "x": 867,
+          "y": 366
+        },
+        "i12": {
+          "x": 57,
+          "y": 478
+        },
+        "i15": {
+          "x": 327,
+          "y": 478
+        },
+        "i18": {
+          "x": 597,
+          "y": 478
+        },
+        "i20": {
+          "x": 867,
+          "y": 478
+        },
+        "i16": {
+          "x": 30,
+          "y": 590
+        },
+        "i17": {
+          "x": 246,
+          "y": 590
+        },
+        "i19": {
+          "x": 462,
+          "y": 590
+        },
+        "i21": {
+          "x": 678,
+          "y": 590
+        },
+        "i26": {
+          "x": 894,
+          "y": 590
+        },
+        "i22": {
+          "x": 462,
+          "y": 702
+        },
+        "i25": {
+          "x": 462,
+          "y": 814
+        }
+      }
+    }
+  ]
+}
