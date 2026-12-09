@@ -10,7 +10,7 @@ base with `git rev-parse origin/main` after fetching, and verify it contains F0.
 | Owner | Files / responsibility |
 | --- | --- |
 | Lane 1, A1/A2 | `cmd/ldm`, `internal/credentials`, `internal/linear`, `internal/server`; CLI, secret storage, live loader, API and preference-store implementation |
-| Lane 2, B1/B2 | `internal/graph`; normalization/scope, readiness, SCCs, longest chains |
+| Lane 2, B1/B2 | `internal/graph`; normalization/scope, readiness, SCCs |
 | Lane 3, C1/C2 | `web`; embedded assets, selectors/details, renderer and interactions |
 | Shared F0 contract | `internal/contract`, `internal/fixtures`, `docs/contract.md`, `docs/fixtures.md`; coordinate changes across lanes |
 | Foundation / integration | `go.mod`, `.go-version`, CI, README, remaining docs; coordinate baseline changes |

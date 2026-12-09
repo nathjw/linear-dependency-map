@@ -397,13 +397,6 @@
           }
         ],
         "cycles": [],
-        "longestChain": {
-          "status": "disabled",
-          "reason": "incomplete",
-          "length": 0,
-          "nodeIds": [],
-          "edgeIds": []
-        },
         "counts": {
           "primary": 1,
           "context": 2,

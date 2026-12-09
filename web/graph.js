@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const ns = "http://www.w3.org/2000/svg";
 const labels = {done: "Done", canceled: "Cancelled", review: "In review", in_progress: "In progress",
   startable: "Ready", blocked: "Blocked", attention: "Needs attention", unknown: "Unknown"};
-const colours = {muted: "#6e7681", incoming: "#f85149", outgoing: "#58a6ff", chain: "#d29922", cycle: "#db61a2"};
+const colours = {muted: "#6e7681", incoming: "#f85149", outgoing: "#58a6ff", cycle: "#db61a2"};
 // A stable ID-based colour does not change when milestones are filtered/reordered.
 export function milestoneColour(id) {
   if (id == null) return "#8b949e";
@@ -26,6 +26,7 @@ export function milestoneName(id, milestones) {
   return id == null ? "No milestone" : milestones.find(m => m.id === id)?.name || `Name unavailable (${id})`;
 }
 const iconPaths = {
+  loading: '<path d="M8 2a6 6 0 1 1-6 6"/>',
   queued: '<circle cx="8" cy="8" r="5.7"/>',
   done: '<path d="m3 8 3 3 7-7"/>',
   in_progress: '<circle cx="8" cy="8" r="5.7"/><path d="M8 2.3a5.7 5.7 0 0 1 0 11.4Z" fill="currentColor" stroke="none"/>',
@@ -132,7 +133,6 @@ class DependencyMap {
     $("zoom-out").onclick = () => this.zoomAt(this.zoom / 1.25);
     $("previous-match").onclick = () => this.moveMatch(-1);
     $("next-match").onclick = () => this.moveMatch(1);
-    $("chain-toggle").onchange = () => this.highlight();
     $("cancel-layout").onclick = () => {
       this.stop(); this.feedback("cancelled", "Layout cancelled. No issues were omitted; retry to display this snapshot.");
       $("retry-layout").focus();
@@ -204,8 +204,6 @@ class DependencyMap {
         cycle.nodeIds.forEach(id => this.cycleNodes.set(id, i + 1));
         cycle.edgeIds.forEach(id => this.cycleEdges.set(id, i + 1));
       });
-      this.chainNodes = new Set(state.snapshot?.longestChain.nodeIds);
-      this.chainEdges = new Set(state.snapshot?.longestChain.edgeIds);
       if (!state.snapshot?.nodes.length) {
         this.stop(); this.layout = null; this.geometryKey = null;
         this.cards.clear(); this.paths.clear(); this.positions.clear(); this.hovered = null; this.focused = null;
@@ -368,13 +366,6 @@ class DependencyMap {
     for (const id of ["previous-match", "next-match"]) $(id).disabled = !this.layout || !this.state.query.trim() || !this.state.matchingIds.length;
     const match = this.snapshot?.nodes.find(n => n.id === this.state.matchingIds[this.matchIndex]);
     $("match-position").textContent = this.state.query.trim() && match ? `Result ${this.matchIndex + 1} of ${this.state.matchingIds.length} · ${match.issue?.identifier || "Unavailable issue"} · Enter opens details` : "";
-    const chain = this.snapshot?.longestChain;
-    $("chain-toggle").disabled = chain?.status !== "available";
-    if (chain?.status !== "available") $("chain-toggle").checked = false;
-    const reasons = {cyclic: "Dependency cycles prevent a longest-chain calculation.", incomplete: "Dependency data is incomplete."};
-    $("chain-reason").textContent = !chain ? "Choose a scope to load analysis." : chain.status === "available" ?
-      `${chain.length} issues deep · All tied longest chains · Structural depth, not duration${this.state.stale ? " · Stale analysis" : ""}` :
-      chain.status === "empty" ? "No unfinished selected issues to analyse." : `Unavailable: ${reasons[chain.reason] || chain.reason || "Analysis not supplied."}`;
     const cycles = this.snapshot?.cycles.length || 0;
     $("cycle-summary").textContent = cycles ? `${cycles} dependency cycle${cycles === 1 ? "" : "s"} · Pink connectors and numbered card labels; arrows retain their original direction.` : "";
   }
@@ -388,13 +379,12 @@ class DependencyMap {
     if (!this.snapshot) return;
     const active = this.hovered || this.focused || this.state.pinnedIssueId;
     const neighbours = new Set(active ? [active] : []);
-    const chain = $("chain-toggle").checked && this.snapshot.longestChain.status === "available";
     for (const edge of this.snapshot.edges) {
       const path = this.paths.get(edge.id); if (!path) continue;
       const incoming = active && edge.target === active, outgoing = active && edge.source === active;
       if (incoming) neighbours.add(edge.source);
       if (outgoing) neighbours.add(edge.target);
-      const kind = incoming ? "incoming" : outgoing ? "outgoing" : chain && this.chainEdges.has(edge.id) ? "chain" : this.cycleEdges.has(edge.id) ? "cycle" : "muted";
+      const kind = incoming ? "incoming" : outgoing ? "outgoing" : this.cycleEdges.has(edge.id) ? "cycle" : "muted";
       path.dataset.highlight = kind;
       path.setAttribute("marker-end", `url(#arrow-${kind})`);
 
@@ -403,7 +393,6 @@ class DependencyMap {
     for (const [id, card] of this.cards) {
       card.classList.toggle("dimmed", searching && !matches.has(id));
       card.classList.toggle("search-match", searching && matches.has(id));
-      card.classList.toggle("chain", chain && this.chainNodes.has(id));
       card.classList.toggle("active", id === active);
       card.setAttribute("aria-pressed", String(id === this.state.pinnedIssueId));
     }

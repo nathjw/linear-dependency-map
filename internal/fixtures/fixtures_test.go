@@ -48,7 +48,7 @@ func TestFixtureContracts(t *testing.T) {
 				if m.Meta.ContractVersion != contract.Version || m.Meta.Source != contract.SourceFixture || m.Meta.FetchedAt.IsZero() {
 					t.Fatal("missing version/source/timestamp")
 				}
-				if !m.Meta.Completeness.Complete() && (len(m.Meta.Warnings) == 0 || m.LongestChain.Status != contract.ChainDisabled || m.LongestChain.Reason != "incomplete") {
+				if !m.Meta.Completeness.Complete() && len(m.Meta.Warnings) == 0 {
 					t.Fatal("incomplete graph looks complete")
 				}
 				counts := contract.Counts{}
@@ -121,18 +121,6 @@ func TestFixtureContracts(t *testing.T) {
 						}
 					}
 				}
-				for _, id := range m.LongestChain.NodeIDs {
-					n := nodes[id]
-					if n.Scope != contract.ScopePrimary || n.Issue == nil || n.Issue.State.Type == contract.StateCompleted || n.Issue.State.Type == contract.StateCanceled {
-						t.Fatal("ineligible chain node", id)
-					}
-				}
-				for _, id := range m.LongestChain.EdgeIDs {
-					e, ok := edges[id]
-					if !ok || !slices.Contains(m.LongestChain.NodeIDs, e.Source) || !slices.Contains(m.LongestChain.NodeIDs, e.Target) {
-						t.Fatal("invalid chain edge", id)
-					}
-				}
 				for _, cycle := range m.Cycles {
 					for _, id := range cycle.EdgeIDs {
 						e, ok := edges[id]
@@ -178,23 +166,22 @@ func assertCollections(t *testing.T, v reflect.Value) {
 }
 func TestRecordedOracles(t *testing.T) {
 	for _, tt := range []struct {
-		name                   string
-		primary, edges, length int
-		status                 contract.ChainStatus
+		name           string
+		primary, edges int
 	}{
-		{"reference", 26, 56, 3, contract.ChainAvailable},
-		{"no-milestone", 3, 0, 1, contract.ChainAvailable},
-		{"shared-project", 1, 1, 1, contract.ChainAvailable},
-		{"isolated", 3, 0, 1, contract.ChainAvailable},
-		{"empty", 0, 0, 0, contract.ChainEmpty},
-		{"duplicate-inverse", 3, 1, 2, contract.ChainAvailable},
-		{"external-unreadable", 1, 3, 0, contract.ChainDisabled},
-		{"workflow-states", 6, 4, 3, contract.ChainAvailable},
-		{"cycles", 4, 4, 0, contract.ChainDisabled},
-		{"partial", 2, 1, 0, contract.ChainDisabled},
-		{"stale", 1, 0, 1, contract.ChainAvailable},
-		{"tied-chains", 5, 4, 3, contract.ChainAvailable},
-		{"large", 500, 2000, 25, contract.ChainAvailable},
+		{"reference", 26, 56},
+		{"no-milestone", 3, 0},
+		{"shared-project", 1, 1},
+		{"isolated", 3, 0},
+		{"empty", 0, 0},
+		{"duplicate-inverse", 3, 1},
+		{"external-unreadable", 1, 3},
+		{"workflow-states", 6, 4},
+		{"cycles", 4, 4},
+		{"partial", 2, 1},
+		{"stale", 1, 0},
+		{"tied-chains", 5, 4},
+		{"large", 500, 2000},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			f, err := Read(tt.name)
@@ -202,7 +189,7 @@ func TestRecordedOracles(t *testing.T) {
 				t.Fatal(err)
 			}
 			m := f.Cases[0].Expected
-			if m.Counts.Primary != tt.primary || len(m.Edges) != tt.edges || m.LongestChain.Length != tt.length || m.LongestChain.Status != tt.status {
+			if m.Counts.Primary != tt.primary || len(m.Edges) != tt.edges {
 				t.Fatal("recorded oracle changed")
 			}
 		})
@@ -216,9 +203,6 @@ func TestLargeDeterministic(t *testing.T) {
 		t.Fatal("generator is not deterministic")
 	}
 	m := a.Cases[0].Expected
-	if len(m.LongestChain.NodeIDs) != 500 || len(m.LongestChain.EdgeIDs) != 2000 {
-		t.Fatal("all adjacent-layer paths must tie")
-	}
 	for i, n := range m.Nodes {
 		want := 4
 		if i < 20 {

@@ -17,24 +17,23 @@ the preview's case selector exercises each recorded selection in one file.
 
 | Fixture | Evidence |
 | --- | --- |
-| reference | 26 issues / 56 blocks from supplied HTML; fixed tier positions, 3-node longest-chain ties |
+| reference | 26 issues / 56 blocks from supplied HTML; fixed tier positions |
 | no-milestone | All, one milestone, ORed milestones, no milestone only, milestone+unassigned; reject archived/other-team/other-project candidates |
 | shared-project | Both teams select one shared project independently; one-hop cross-team context |
 | isolated | Unstarted/completed/cancelled nodes survive without edges |
-| empty | Complete zero-result graph, empty chain |
+| empty | Complete zero-result graph |
 | duplicate-inverse | Same relation observed both ways; two relation IDs collapse to one edge; non-blocking links ignored |
 | external-unreadable | Incoming/outgoing context, archived endpoint, unavailable placeholder, excluded second hop |
 | workflow-states | Completed clears, cancelled/unknown demand attention, raw labels retained, configured review ID |
-| cycles | Two-node SCC plus self-loop; chain disabled |
+| cycles | Two-node SCC plus self-loop |
 | partial | Incomplete issue and relation pages; no confident startable claim |
 | stale | Failed refresh retains old complete snapshot and its timestamp |
-| tied-chains | Diamond includes both longest branches; separate isolated node excluded from maximum |
+| tied-chains | Diamond dependencies plus a separate isolated node |
 | large | Generated deterministically: 500 primary nodes, 2,000 edges, depth 25 |
 
 Reference differences are deliberate: unexplained dashed links become ordinary
 blocks; unfinished blockers affect readiness (e.g. OAUTH-17 is blocked by OAUTH-15);
-amber highlighting uses unfinished structural chains, not the reference's manual
-critical-path flags. No screenshot claim of real or current Linear state survives.
+layout uses dependency topology rather than manual tier positions. No screenshot claim of real or current Linear state survives.
 
 ## Performance construction v1
 

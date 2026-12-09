@@ -72,7 +72,7 @@ func (stubAnalyzer) Analyze(ctx context.Context, g contract.Graph, review contra
 			g.Nodes[n].Issue.Title = fmt.Sprint(review.StateIDsByTeam[g.Selection.TeamID])
 		}
 	}
-	return contract.MapSnapshot{Graph: g, Cycles: []contract.Cycle{}, Counts: contract.Counts{Primary: len(g.Nodes)}, LongestChain: contract.LongestChain{NodeIDs: []contract.ID{}, EdgeIDs: []string{}}}, ctx.Err()
+	return contract.MapSnapshot{Graph: g, Cycles: []contract.Cycle{}, Counts: contract.Counts{Primary: len(g.Nodes)}}, ctx.Err()
 }
 func mapSetup(t *testing.T) (*MapService, *stubLoader, *MemoryPreferences, contract.Selection) {
 	t.Helper()

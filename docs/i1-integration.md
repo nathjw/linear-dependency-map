@@ -42,7 +42,7 @@ request cancellation, loopback binding and graceful shutdown remain in effect.
 The fake GraphQL adapter translates F0 input data into upstream wire responses;
 it never returns a precomputed map. Production loader/builder/analyzer outputs
 are compared with F0's independent expected nodes, edges, counts, selection,
-readiness, cycles and longest-chain results for reference, all five milestone
+readiness and cycle results for reference, all five milestone
 variants, shared-project teams, workflow states, external/unavailable endpoints,
 cycles, tied chains, duplicate/inverse relations, isolated, empty and partial data.
 The loader's existing tests separately cover pagination, rate limits, HTTP/GraphQL

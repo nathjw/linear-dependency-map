@@ -321,18 +321,6 @@
           }
         ],
         "cycles": [],
-        "longestChain": {
-          "status": "available",
-          "reason": "",
-          "length": 2,
-          "nodeIds": [
-            "a",
-            "b"
-          ],
-          "edgeIds": [
-            "a->b"
-          ]
-        },
         "counts": {
           "primary": 3,
           "context": 0,

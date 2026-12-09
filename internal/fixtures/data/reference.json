@@ -2260,32 +2260,6 @@
           }
         ],
         "cycles": [],
-        "longestChain": {
-          "status": "available",
-          "reason": "",
-          "length": 3,
-          "nodeIds": [
-            "i15",
-            "i16",
-            "i17",
-            "i19",
-            "i2",
-            "i21",
-            "i22",
-            "i25"
-          ],
-          "edgeIds": [
-            "i15->i16",
-            "i15->i17",
-            "i15->i19",
-            "i16->i25",
-            "i17->i25",
-            "i19->i25",
-            "i2->i22",
-            "i21->i22",
-            "i22->i25"
-          ]
-        },
         "counts": {
           "primary": 26,
           "context": 0,

@@ -1,7 +1,7 @@
 {
   "fixtureVersion": "ldm.fixture.v1",
   "name": "partial",
-  "description": "Known edges remain visible, but missing issue/relation pages prevent a confident startable label or longest chain.",
+  "description": "Known edges remain visible, but missing issue/relation pages prevent a confident startable label.",
   "catalog": {
     "identity": {
       "user": {
@@ -273,13 +273,6 @@
           }
         ],
         "cycles": [],
-        "longestChain": {
-          "status": "disabled",
-          "reason": "incomplete",
-          "length": 0,
-          "nodeIds": [],
-          "edgeIds": []
-        },
         "counts": {
           "primary": 2,
           "context": 0,

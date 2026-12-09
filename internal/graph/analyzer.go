@@ -9,9 +9,9 @@ import (
 	"github.com/nathjw/linear-dependency-map/internal/contract"
 )
 
-// Analyzer derives readiness, display states, primary cycles and equal-weight
-// longest chains from Builder's normalized graph. Its zero value is ready for
-// concurrent use. It owns its output and never changes loader/cache objects.
+// Analyzer derives readiness, display states and primary cycles from Builder's
+// normalized graph. Its zero value is ready for concurrent use. It owns its
+// output and never changes loader/cache objects.
 type Analyzer struct{}
 
 var _ contract.Analyzer = Analyzer{}
@@ -40,10 +40,6 @@ func (Analyzer) Analyze(ctx context.Context, input contract.Graph, review contra
 		}
 	}
 	result.Cycles, err = primaryCycles(ctx, g, topology)
-	if err != nil {
-		return contract.MapSnapshot{}, err
-	}
-	result.LongestChain, err = longestChain(ctx, g, topology, len(result.Cycles) != 0)
 	if err != nil {
 		return contract.MapSnapshot{}, err
 	}

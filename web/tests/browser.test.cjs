@@ -169,7 +169,7 @@ test('empty results, partial/stale metadata and selector uncertainty remain expl
     if (name === 'empty') assert.match(await page.locator('#map').innerText(), /No issues match this scope/);
     if (name === 'partial') {
       assert.match(await page.locator('#warnings').innerText(), /Partial data/);
-      assert.match(await page.locator('#last-success').textContent(), /none yet/);
+      assert.match(await page.locator('#refresh').getAttribute('title'), /none yet/);
     }
     if (name === 'stale') assert.match(await page.locator('#warnings').innerText(), /Stale data/);
   }
@@ -182,11 +182,11 @@ test('empty results, partial/stale metadata and selector uncertainty remain expl
 
 test('failed refresh keeps same-scope data and timestamps, then recovers', async t => {
   const page = await open(t); await ready(page);
-  const timestamp = await page.locator('#last-success').textContent();
+  const timestamp = await page.locator('#refresh').getAttribute('title');
   await page.route('**/api/v1/map', route => reply(route, apiError, 503));
   await page.locator('#refresh').click(); await waitState(page, () => window.ldm.getState().phase === 'error');
   assert.deepEqual(await ids(page), ['a', 'b', 'n']);
-  assert.equal(await page.locator('#last-success').textContent(), timestamp);
+  assert.equal(await page.locator('#refresh').getAttribute('title'), timestamp);
   assert.match(await page.locator('#warnings').innerText(), /Stale data/);
   await page.unroute('**/api/v1/map'); await page.locator('#retry').click(); await ready(page);
   assert.equal(await page.locator('#warnings').innerText(), '');
@@ -454,8 +454,6 @@ test('cycles and self loops stay visible, labelled and directed to their origina
   assert.equal(await page.locator('#map .card').count(), 4);
   assert.equal(await page.locator('.card.in-cycle').count(), 3);
   assert.match(await page.locator('#cycle-summary').innerText(), /2 dependency cycles/);
-  assert.equal(await page.locator('#chain-toggle').isDisabled(), true);
-  assert.match(await page.locator('#chain-reason').textContent(), /cycles/);
   for (const edge of f.edges) {
     const result = await page.locator('.edge').evaluateAll((paths, edge) => {
       const p = paths.find(p => p.dataset.edgeId === edge.id);
@@ -475,19 +473,14 @@ test('cycles and self loops stay visible, labelled and directed to their origina
   if (process.env.LDM_SCREENSHOTS) await page.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'cycles.png')});
 });
 
-test('all tied chains use only server analysis; disabled and empty analysis explain why', async t => {
-  const page = await open(t, 'tied-chains'); await laidOut(page);
-  const f = fixtureData('tied-chains').cases[0].expected;
-  await page.locator('#chain-toggle').check();
-  assert.deepEqual(await page.locator('.card.chain').evaluateAll(cards => cards.map(c => c.dataset.issueId).sort()), f.longestChain.nodeIds);
-  assert.deepEqual(await page.locator('.edge[data-highlight=chain]').evaluateAll(paths => paths.map(p => p.dataset.edgeId).sort()), f.longestChain.edgeIds);
-  await page.locator('#chain-toggle').uncheck(); assert.equal(await page.locator('.card.chain').count(), 0);
-  const partial = await open(t, 'partial'); await laidOut(partial);
-  assert.equal(await partial.locator('#chain-toggle').isDisabled(), true);
-  assert.match(await partial.locator('#chain-reason').textContent(), /incomplete/);
-  assert.match(await partial.locator('#warnings').innerText(), /Partial data/);
-  const empty = await open(t, 'empty'); await ready(empty);
-  assert.match(await empty.locator('#chain-reason').textContent(), /No unfinished/);
+test('longest-chain controls, analysis and warnings are absent', async t => {
+  for (const name of ['tied-chains', 'partial', 'empty', 'cycles']) {
+    const page = await open(t, name); await ready(page);
+    assert.equal(await page.locator('#chain-toggle, #chain-reason, .chain-key').count(), 0);
+    assert.doesNotMatch(await page.locator('body').innerText(), /longest.*chain/i);
+    assert.equal(await page.evaluate(() => Object.hasOwn(window.ldm.getState().snapshot, 'longestChain')), false);
+    if (name === 'partial') assert.match(await page.locator('#warnings').innerText(), /Partial data/);
+  }
 });
 
 test('isolated issues, authoritative colours, dependency fields and context labels survive layout', async t => {
@@ -733,7 +726,7 @@ test('Load applies a finished selection, uses cached milestones and collapses fi
   await check(page,'Delivery'); await waitPrimary(page,['a','b']);
   assert.equal(requests,1,'Previously loaded milestone toggles stay entirely in the browser');
   assert.equal(await page.locator('#milestone-legend').isVisible(),true);
-  assert.match(await page.locator('#last-success').innerText(), /Last complete success/);
+  assert.match(await page.locator('#refresh').getAttribute('title'), /Last complete success/);
   await page.locator('#milestone-key summary').click();
   assert.equal(await page.locator('#milestone-legend').isVisible(),false);
   const colors = await page.locator('.card .milestone-marker').evaluateAll(markers => markers.map(marker => getComputedStyle(marker).backgroundColor));
@@ -808,7 +801,7 @@ test('sidebar sections stay in flow and collapsing issue details clears selectio
   assert.equal(await page.locator('#detail-title').isVisible(), true);
   assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'b');
   await page.locator('#status-key > summary').click();
-  assert.equal(await page.locator('#status-key .legend').isVisible(), false);
+  assert.equal(await page.locator('#status-key .status-legend').isVisible(), false);
   assert.equal(await page.locator('#milestone-legend').isVisible(), true);
   await page.locator('#status-key > summary').click();
   const sections = await page.locator('#details > details').evaluateAll(els => els.map(el => {
@@ -1085,4 +1078,68 @@ test('measured 284px cards wrap long content without clipping or overlap at redu
     }
     await page.locator('#search').fill('');
   }
+});
+
+
+test('refresh uses inline accessible icons without adding a feedback row', async t => {
+  const page = await open(t); await ready(page);
+  let release;
+  await page.route('**/api/v1/map', async route => {
+    await new Promise(resolve => { release = resolve; });
+    await route.continue();
+  });
+  const mapTop = await page.locator('#map').evaluate(el => el.getBoundingClientRect().top);
+  const request = page.waitForRequest('**/api/v1/map');
+  await page.locator('#refresh').click();
+  await request;
+  assert.equal(await page.locator('#status').getAttribute('data-phase'), 'loading');
+  assert.equal(await page.locator('#status .state-icon').isVisible(), true);
+  assert.match(await page.locator('#status .sr-only').textContent(), /Refreshing issues/);
+  assert.match(await page.locator('#status').getAttribute('title'), /Refreshing issues/);
+  const inline = await page.locator('#status').evaluate(el => {
+    const status = el.getBoundingClientRect(), button = document.getElementById('refresh').getBoundingClientRect();
+    return status.left >= button.right && status.top >= button.top && status.bottom <= button.bottom;
+  });
+  assert.equal(inline, true);
+  assert.equal(await page.locator('.feedback').isVisible(), false);
+  assert.equal(await page.locator('#map').evaluate(el => el.getBoundingClientRect().top), mapTop);
+  release(); await ready(page);
+  assert.equal(await page.locator('#status').getAttribute('data-phase'), 'ready');
+  assert.equal(await page.locator('#status .state-icon').isVisible(), true);
+  assert.match(await page.locator('#status .sr-only').textContent(), /Refresh finished/);
+  assert.equal(await page.locator('.feedback').isVisible(), false);
+  assert.equal(await page.locator('#map').evaluate(el => el.getBoundingClientRect().top), mapTop);
+});
+
+test('sidebar sections restore independent open states across browser reloads', async t => {
+  const page = await open(t); await ready(page);
+  const sections = ['issue-details', 'status-key', 'milestone-key'];
+  const states = () => page.locator('#details > details').evaluateAll(els => els.map(el => el.open));
+  assert.deepEqual(await states(), [true, true, true]);
+  for (const id of ['status-key', 'milestone-key', 'issue-details', 'status-key', 'milestone-key']) {
+    const before = await states(), index = sections.indexOf(id);
+    before[index] = !before[index];
+    await page.locator(`#${id} > summary`).click();
+    await page.waitForFunction(({id, open}) => JSON.parse(localStorage.getItem('ldm.sidebar.v1'))?.[id] === open, {id, open: before[index]});
+    await page.reload(); await ready(page);
+    assert.deepEqual(await states(), before);
+  }
+  await page.locator('#issue-a').click();
+  assert.equal(await page.locator('#issue-details').getAttribute('open'), '');
+});
+
+test('invalid or blocked sidebar storage falls back to usable sections', async t => {
+  const page = await open(t); await ready(page);
+  for (const saved of ['{broken', 'null', '{"status-key":"false","milestone-key":0}']) {
+    await page.evaluate(value => localStorage.setItem('ldm.sidebar.v1', value), saved);
+    await page.reload(); await ready(page);
+    assert.deepEqual(await page.locator('#details > details').evaluateAll(els => els.map(el => el.open)), [true, true, true]);
+  }
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {get() { throw new Error('Storage blocked'); }}));
+  await page.reload(); await ready(page);
+  await page.locator('#status-key > summary').click();
+  await page.locator('#milestone-key > summary').click();
+  assert.deepEqual(await page.locator('#details > details').evaluateAll(els => els.map(el => el.open)), [true, false, false]);
+  await page.locator('#refresh').click(); await ready(page);
+  assert.deepEqual(await page.locator('#details > details').evaluateAll(els => els.map(el => el.open)), [true, false, false]);
 });

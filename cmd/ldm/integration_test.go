@@ -299,7 +299,7 @@ func TestIntegratedGraphsMatchFixtureOracles(t *testing.T) {
 				if got.Meta.Source != contract.SourceLinear || got.Meta.Completeness != c.Expected.Meta.Completeness {
 					t.Fatalf("incorrect metadata: %+v", got.Meta)
 				}
-				if !reflect.DeepEqual(got.Nodes, c.Expected.Nodes) || !reflect.DeepEqual(got.Edges, c.Expected.Edges) || !reflect.DeepEqual(got.Cycles, c.Expected.Cycles) || !reflect.DeepEqual(got.LongestChain, c.Expected.LongestChain) || got.Counts != c.Expected.Counts || !reflect.DeepEqual(got.Selection, c.Expected.Selection) {
+				if !reflect.DeepEqual(got.Nodes, c.Expected.Nodes) || !reflect.DeepEqual(got.Edges, c.Expected.Edges) || !reflect.DeepEqual(got.Cycles, c.Expected.Cycles) || got.Counts != c.Expected.Counts || !reflect.DeepEqual(got.Selection, c.Expected.Selection) {
 					encoded, _ := json.Marshal(got)
 					t.Fatalf("integrated result differs from %s/%s oracle: %s", name, c.Name, encoded)
 				}

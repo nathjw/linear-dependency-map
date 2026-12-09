@@ -154,9 +154,6 @@
   outline:3px solid #e6edf3;
   outline-offset:4px;
 }
-.graph .card.chain {
-  box-shadow:0 0 0 2px #d29922,0 1px 2px #0002;
-}
 .graph .card.in-cycle {
   box-shadow:0 0 0 2px #db61a2,0 1px 2px #0002;
 }
@@ -186,11 +183,6 @@
   stroke-width:2.5;
   opacity:1;
 }
-.graph .edge[data-highlight=chain] {
-  stroke:#d29922;
-  stroke-width:2.5;
-  opacity:1;
-}
 .graph .edge[data-highlight=cycle] {
   stroke:#db61a2;
   stroke-width:2.5;
@@ -204,15 +196,8 @@
   background:#58a6ff;
   height:3px;
 }
-.legend .chain-key:before {
-  background:transparent;
-  border:2px solid #d29922;
-  border-radius:2px;
-}
 .legend .cycle-key:before {
-  background:transparent;
-  border:2px solid #db61a2;
-  border-radius:2px;
+  background:#db61a2;
 }
 .search-empty {
   position:absolute;

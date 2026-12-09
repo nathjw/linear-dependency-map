@@ -151,27 +151,4 @@ function analyze(graph, review) {
   }
   for (const e of graph.edges) if (component.has(e.source) && component.get(e.source) === component.get(e.target)) component.get(e.source).edgeIds.push(e.id);
   graph.cycles = components.filter(c => c.nodeIds.length > 1 || c.edgeIds.length).sort((a, b) => a.nodeIds[0] < b.nodeIds[0] ? -1 : 1);
-  const chain = graph.longestChain = {status: "disabled", reason: "", length: 0, nodeIds: [], edgeIds: []};
-  if (!isComplete) { chain.reason = "incomplete"; return; }
-  if (graph.cycles.length) { chain.reason = "cyclic"; return; }
-  const eligible = new Set(primary.filter(n => !terminal(n)).map(n => n.id));
-  const prefix = new Map(), suffix = new Map(), indegree = new Map(), queue = [];
-  for (const id of eligible) {
-    prefix.set(id, 1); suffix.set(id, 1);
-    indegree.set(id, incoming.get(id).filter(e => eligible.has(e.source)).length);
-    if (!indegree.get(id)) queue.push(id);
-  }
-  for (let i = 0; i < queue.length; i++) {
-    const id = queue[i]; chain.length = Math.max(chain.length, prefix.get(id));
-    for (const e of outgoing.get(id)) if (eligible.has(e.target)) {
-      prefix.set(e.target, Math.max(prefix.get(e.target), prefix.get(id) + 1));
-      indegree.set(e.target, indegree.get(e.target) - 1);
-      if (!indegree.get(e.target)) queue.push(e.target);
-    }
-  }
-  if (!queue.length) { chain.status = "empty"; return; }
-  for (const id of queue.reverse()) for (const e of outgoing.get(id)) if (eligible.has(e.target)) suffix.set(id, Math.max(suffix.get(id), suffix.get(e.target) + 1));
-  chain.status = "available";
-  chain.nodeIds = [...eligible].filter(id => prefix.get(id) + suffix.get(id) - 1 === chain.length).sort();
-  chain.edgeIds = graph.edges.filter(e => eligible.has(e.source) && eligible.has(e.target) && prefix.get(e.source) + suffix.get(e.target) === chain.length).map(e => e.id);
 }
