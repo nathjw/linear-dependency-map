@@ -1,4 +1,4 @@
-import { renderPreview } from "./preview.js";
+import { renderMap } from "./graph.js";
 
 const VERSION = "ldm.v1";
 const $ = (id) => document.getElementById(id);
@@ -8,7 +8,7 @@ const allMilestones = () => ({mode: "all", ids: [], includeNoMilestone: true});
 const state = {
   teams: [], projects: [], milestones: [], teamId: "", projectId: "", milestoneSelection: emptyMilestones(),
   teamsReady: false, projectsReady: false, milestonesReady: false, selection: null,
-  snapshot: null, pinnedIssueId: null, query: "", matchingIds: [],
+  snapshot: null, snapshotReceivedAt: null, pinnedIssueId: null, query: "", matchingIds: [],
   phase: "loading", pending: "startup", message: "Loading teams and saved preferences…",
   error: "", stale: false, selectorWarnings: {}, restoreNotice: "", preferenceNotice: "",
   identity: null, source: "", demo: null,
@@ -234,6 +234,7 @@ async function loadMap(refresh = true) {
     const snapshot = await json("map", {signal: job.controller.signal, method: "POST", body: {selection, refresh}});
     if (!current(job)) return;
     if (selectionKey(snapshot.selection) !== selectionKey(selection)) throw new Error("The server returned a different scope. Retry your selection.");
+    state.snapshotReceivedAt = performance.now();
     state.snapshot = snapshot; state.stale = snapshot.meta.stale; state.source = snapshot.meta.source;
     if (!snapshot.nodes.some(n => n.id === state.pinnedIssueId)) state.pinnedIssueId = null;
     finish(job, refresh ? "Refresh finished." : "");
@@ -329,7 +330,7 @@ function render() {
   const counts = state.snapshot?.counts;
   $("summary").textContent = counts ? `${counts.primary} selected · ${counts.context} context · ${counts.unavailable} unavailable` : "";
   $("search-summary").textContent = state.query && state.snapshot ? `${state.matchingIds.length} search matches (including context)` : "";
-  renderPreview($("map"), state, selectIssue, scopePrompt());
+  renderMap($("map"), state, selectIssue, scopePrompt());
   renderDetails();
 }
 function safeLinearURL(value) {

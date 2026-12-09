@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Linear dependency map</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/graph.css">
   <script src="/app.js" type="module"></script>
 </head>
 <body>
@@ -41,15 +42,36 @@
     <p id="status" role="status" aria-live="polite"></p>
     <div id="warnings" class="warnings" role="status"></div>
     <div class="legend" aria-label="Issue colours">
-      <span class="done">Done</span><span class="in_progress">In progress</span><span class="review">In review</span>
-      <span class="startable">Dependency-clear</span><span class="blocked">Blocked</span>
+      <span class="done">Done</span><span class="in_progress">Started</span><span class="review">Mapped review</span>
+      <span class="startable">Dependency-clear queued</span><span class="blocked">Blocked</span>
       <span class="attention">Needs attention</span><span class="canceled">Cancelled</span><span class="unknown">Unknown</span>
+      <span class="incoming-key">Direct blockers</span><span class="outgoing-key">Directly unblocks</span>
+      <span class="chain-key">Longest dependency chain</span><span class="cycle-key">Dependency cycle</span>
     </div>
     <div id="workspace" class="workspace" tabindex="-1">
       <section class="map-section" aria-label="Issues">
         <div class="map-header"><h2>Issues <span id="summary" class="hint"></span></h2><span id="search-summary" role="status" class="hint"></span></div>
-        <p id="map-help" class="hint">Select an issue to explore its direct dependencies. Escape closes the detail panel.</p>
-        <div id="map" class="viewport" tabindex="0" aria-label="Issue browser" aria-busy="true"></div>
+        <p id="map-help" class="hint">Arrows: blocker → blocked issue. Hover or focus traces direct neighbours. Select to pin; Escape clears. Drag the background to pan; wheel or +/− to zoom. Arrow keys pan the focused map; Home fits it.</p>
+        <div class="map-controls" role="group" aria-label="Map navigation">
+          <button id="fit-map" type="button" disabled>Fit map</button>
+          <button id="zoom-out" type="button" aria-label="Zoom out" disabled>−</button>
+          <output id="zoom-level" aria-label="Map zoom">100%</output>
+          <button id="zoom-in" type="button" aria-label="Zoom in" disabled>+</button>
+          <button id="previous-match" type="button" disabled>Previous result</button>
+          <button id="next-match" type="button" disabled>Next result</button>
+          <span id="match-position" class="hint" role="status"></span>
+        </div>
+        <div class="chain-controls">
+          <label><input id="chain-toggle" type="checkbox" disabled aria-describedby="chain-reason">Longest dependency chain</label>
+          <span id="chain-reason" class="hint">Choose a scope to load analysis.</span>
+        </div>
+        <p id="cycle-summary" class="hint"></p>
+        <div class="layout-feedback">
+          <span id="layout-status" class="hint" role="status"></span>
+          <button id="cancel-layout" type="button" hidden>Cancel layout</button>
+          <button id="retry-layout" type="button" hidden>Retry layout</button>
+        </div>
+        <div id="map" class="viewport" tabindex="0" aria-label="Dependency map" aria-describedby="map-help" aria-busy="true"></div>
       </section>
       <aside id="details" aria-labelledby="detail-title" hidden>
         <button id="close-details" type="button" aria-label="Close issue details">Close <span aria-hidden="true">×</span></button>

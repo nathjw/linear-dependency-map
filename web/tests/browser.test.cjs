@@ -34,13 +34,13 @@ async function open(t, name = 'no-milestone', setup) {
   return page;
 }
 const waitState = (page, predicate) => page.waitForFunction(predicate);
-const ready = page => waitState(page, () => window.ldm?.getState().phase === 'ready');
+const ready = page => waitState(page, () => window.ldm?.getState().phase === 'ready' && document.getElementById('map').dataset.layoutState !== 'loading');
 const ids = page => page.evaluate(() => window.ldm.getState().snapshot?.nodes.filter(n => n.scope === 'primary').map(n => n.id));
 const check = (page, label) => page.getByLabel(label, {exact: true}).check();
 const uncheck = (page, label) => page.getByLabel(label, {exact: true}).uncheck();
 const waitPrimary = (page, expected) => page.waitForFunction(ids => {
   const s = window.ldm.getState();
-  return s.phase === 'ready' && JSON.stringify(s.snapshot?.nodes.filter(n => n.scope === 'primary').map(n => n.id)) === JSON.stringify(ids);
+  return s.phase === 'ready' && document.getElementById('map').dataset.layoutState !== 'loading' && JSON.stringify(s.snapshot?.nodes.filter(n => n.scope === 'primary').map(n => n.id)) === JSON.stringify(ids);
 }, expected);
 
 // These use F0's real embedded Go API, not a frontend reimplementation of scope.
@@ -272,7 +272,7 @@ test('search and keyboard detail navigation preserve full titles, raw status and
   const page = await open(t, 'no-milestone', async page => { await page.route('**/api/v1/map', route => reply(route, snapshot)); });
   await ready(page);
   await page.locator('#search').fill('oauth-A');
-  assert.equal(await page.locator('#map .card').count(), 1);
+  assert.equal(await page.locator('#map .search-match').count(), 1);
   await page.locator('#issue-a').focus(); await page.keyboard.press('Enter');
   assert.equal(await page.locator('#detail-title').textContent(), issue.title);
   assert.match(await page.locator('#detail-content').innerText(), /Waiting for moonlight \(future_unknown_type\)/);
@@ -284,7 +284,7 @@ test('search and keyboard detail navigation preserve full titles, raw status and
   assert.equal(await link.getAttribute('href'), issue.url);
   assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
   await page.keyboard.press('Escape'); assert.equal(await page.evaluate(() => document.activeElement.id), 'issue-a');
-  await page.locator('#search').fill('complete details'); assert.equal(await page.locator('#map .card').count(), 1);
+  await page.locator('#search').fill('complete details'); assert.equal(await page.locator('#map .search-match').count(), 1);
   await page.locator('#search').fill('nothing-matches'); assert.match(await page.locator('#map').innerText(), /No issues match your search/);
   await page.locator('#search').fill('');
   for (const url of ['javascript:alert(1)', 'http://linear.app/a', 'https://linear.app.evil.test/a', 'https://evil.test/a', 'https://user:pass@linear.app/a']) {
@@ -313,7 +313,7 @@ test('direct blockers/unblocks navigate external and unavailable nodes without c
 test('shell operates without optional demo route and C2 hooks publish independent snapshots', async t => {
   const page = await open(t, 'reference', async page => { await page.route('**/api/v1/demo', route => reply(route, apiError, 404)); });
   await ready(page); assert.equal(await page.locator('#map .card').count(), 26);
-  assert.equal(await page.locator('#map svg').count(), 0);
+  assert.equal(await page.locator('#map svg').count(), 1);
   const result = await page.evaluate(() => {
     let calls = 0; const unsub = window.ldm.subscribe(s => { calls++; s.teams.length = 0; });
     window.ldm.setSearch('Token ep'); window.ldm.selectIssue('i16', {focusDetails: false});
@@ -324,4 +324,279 @@ test('shell operates without optional demo route and C2 hooks publish independen
   assert.equal(result.calls, 3); assert.equal(result.nodes, 26); assert.ok(result.teams > 0); assert.equal(result.pinned, 'i16');
   await page.setViewportSize({width: 390, height: 844});
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+});
+
+const laidOut = page => page.waitForFunction(() => document.getElementById('map').dataset.layoutState === 'ready', null, {timeout: 30000});
+const visibleInMap = (page, id) => page.evaluate(id => {
+  const card = document.getElementById(`issue-${id}`).getBoundingClientRect(), map = document.getElementById('map').getBoundingClientRect();
+  return card.left >= map.left && card.right <= map.right && card.top >= map.top && card.bottom <= map.bottom;
+}, id);
+const waitVisibleInMap = (page, id) => page.waitForFunction(id => {
+  const card = document.getElementById(`issue-${id}`).getBoundingClientRect(), map = document.getElementById('map').getBoundingClientRect();
+  return card.left >= map.left && card.right <= map.right && card.top >= map.top && card.bottom <= map.bottom;
+}, id);
+
+test('automatic reference layout preserves arrows, text, direct-neighbour hover/focus and pin state', async t => {
+  const page = await open(t, 'reference'); await laidOut(page);
+  const f = fixtureData('reference').cases[0].expected;
+  assert.equal(await page.locator('#map .card').count(), f.nodes.length);
+  assert.equal(await page.locator('#map .edge').count(), f.edges.length);
+  const geometry = await page.locator('.edge').evaluateAll(paths => paths.map(path => {
+    const a = path.getPointAtLength(0), b = path.getPointAtLength(path.getTotalLength());
+    return {source: path.dataset.source, target: path.dataset.target, topDown: b.y > a.y,
+      marker: path.getAttribute('marker-end'), curved: path.getAttribute('d').includes('Q'), dashed: getComputedStyle(path).strokeDasharray};
+  }));
+  assert.deepEqual(geometry.map(e => `${e.source}->${e.target}`).sort(), f.edges.map(e => e.id).sort());
+  assert.ok(geometry.every(e => e.topDown && e.marker && e.dashed === 'none'));
+  assert.ok(geometry.some(e => e.curved));
+  await page.locator('#issue-i14').focus();
+  assert.equal(await visibleInMap(page, 'i14'), true);
+  const incoming = f.edges.filter(e => e.target === 'i14'), outgoing = f.edges.filter(e => e.source === 'i14');
+  const neighbours = new Set(['i14', ...incoming.map(e => e.source), ...outgoing.map(e => e.target)]);
+  const checkHighlights = async () => {
+    assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), incoming.length);
+    assert.equal(await page.locator('.edge[data-highlight=outgoing]').count(), outgoing.length);
+    assert.equal(await page.locator('.card:not(.dimmed)').count(), neighbours.size);
+  };
+  await checkHighlights();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#issue-i14').getAttribute('aria-pressed'), 'true');
+  await page.mouse.move(0, 0); await checkHighlights();
+  if (process.env.LDM_SCREENSHOTS) await page.locator('#workspace').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'reference-pinned.png')});
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#issue-i14').getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'issue-i14');
+  await page.locator('#search').focus();
+  await page.locator('#issue-i14').hover(); await checkHighlights();
+  await page.mouse.move(0, 0);
+  assert.equal(await page.locator('.card.dimmed').count(), 0);
+  await page.locator('#fit-map').click();
+  if (process.env.LDM_SCREENSHOTS) await page.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'reference.png')});
+});
+
+test('real mouse click after Fit keeps the card stationary until activation; Tab still reveals cards', async t => {
+  const page = await open(t, 'reference'); await laidOut(page);
+  await page.locator('#fit-map').click();
+  await page.locator('#map').scrollIntoViewIfNeeded();
+  assert.ok(Number(await page.locator('#map').getAttribute('data-zoom')) < .7);
+  const card = await page.locator('#issue-i5').boundingBox(), map = await page.locator('#map').boundingBox();
+  assert.ok(Math.abs(card.x + card.width / 2 - map.x - map.width / 2) > 300, 'Choose a card far from the viewport centre');
+  const transform = await page.locator('.graph').getAttribute('style');
+  await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
+  await page.mouse.down();
+  const pressedTransform = await page.locator('.graph').getAttribute('style');
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'i5', 'The original mouse target activates on release');
+  assert.equal(pressedTransform, transform, 'Pointer-induced focus does not move the graph before mouseup');
+  assert.equal(await page.locator('#details').isVisible(), true);
+  await page.keyboard.press('Escape');
+  await page.locator('#fit-map').click();
+  await page.locator('#map').focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'issue-i1');
+  assert.ok(Number(await page.locator('#map').getAttribute('data-zoom')) >= .9);
+  await waitVisibleInMap(page, 'i1');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'i1');
+});
+
+test('real mouse click on a partially clipped card does not pan or scroll before activation', async t => {
+  const page = await open(t, 'reference'); await laidOut(page);
+  await page.locator('#issue-i14').focus();
+  await page.locator('#map').scrollIntoViewIfNeeded();
+  const map = await page.locator('#map').boundingBox(), card = await page.locator('#issue-i14').boundingBox();
+  const shift = map.x + map.width - 4 - (card.x + card.width / 2);
+  await page.mouse.move(map.x + 8, map.y + 8); await page.mouse.down();
+  await page.mouse.move(map.x + 8 + shift, map.y + 8); await page.mouse.up();
+  const clipped = await page.locator('#issue-i14').boundingBox();
+  assert.ok(clipped.x < map.x + map.width && clipped.x + clipped.width > map.x + map.width);
+  const transform = await page.locator('.graph').getAttribute('style');
+  await page.mouse.move((clipped.x + map.x + map.width - 2) / 2, clipped.y + clipped.height / 2);
+  await page.mouse.down();
+  const pressedTransform = await page.locator('.graph').getAttribute('style');
+  const scroll = await page.locator('#map').evaluate(map => [map.scrollLeft, map.scrollTop]);
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'i14');
+  assert.equal(pressedTransform, transform);
+  assert.deepEqual(scroll, [0, 0], 'Pointer focus does not scroll the clipped viewport');
+  assert.equal(await page.locator('#details').isVisible(), true);
+});
+
+test('cycles and self loops stay visible, labelled and directed to their original endpoints', async t => {
+  const page = await open(t, 'cycles'); await laidOut(page);
+  const f = fixtureData('cycles').cases[0].expected;
+  assert.equal(await page.locator('#map .card').count(), 4);
+  assert.equal(await page.locator('.card.in-cycle').count(), 3);
+  assert.match(await page.locator('#cycle-summary').innerText(), /2 dependency cycles/);
+  assert.equal(await page.locator('#chain-toggle').isDisabled(), true);
+  assert.match(await page.locator('#chain-reason').innerText(), /cycles/);
+  for (const edge of f.edges) {
+    const result = await page.locator('.edge').evaluateAll((paths, edge) => {
+      const p = paths.find(p => p.dataset.edgeId === edge.id);
+      const ends = [p.getPointAtLength(0), p.getPointAtLength(p.getTotalLength())];
+      const cards = [edge.source, edge.target].map(id => document.getElementById(`issue-${id}`));
+      const atBoundary = ends.map((point, i) => {
+        const c = cards[i], x = parseFloat(c.style.left), y = parseFloat(c.style.top), w = parseFloat(c.style.width), h = parseFloat(c.style.height);
+        const within = point.x >= x - .1 && point.x <= x + w + .1 && point.y >= y - .1 && point.y <= y + h + .1;
+        return within && Math.min(Math.abs(point.x-x),Math.abs(point.x-x-w),Math.abs(point.y-y),Math.abs(point.y-y-h)) < .1;
+      });
+      return {atBoundary, length: p.getTotalLength(), marker: p.getAttribute('marker-end'), d: p.getAttribute('d')};
+    }, edge);
+    assert.deepEqual(result.atBoundary, [true, true], edge.id);
+    assert.ok(result.length > 20, edge.id);
+    assert.ok(result.marker); assert.equal(result.d.includes('NaN'), false);
+  }
+  if (process.env.LDM_SCREENSHOTS) await page.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'cycles.png')});
+});
+
+test('all tied chains use only server analysis; disabled and empty analysis explain why', async t => {
+  const page = await open(t, 'tied-chains'); await laidOut(page);
+  const f = fixtureData('tied-chains').cases[0].expected;
+  await page.locator('#chain-toggle').check();
+  assert.deepEqual(await page.locator('.card.chain').evaluateAll(cards => cards.map(c => c.dataset.issueId).sort()), f.longestChain.nodeIds);
+  assert.deepEqual(await page.locator('.edge[data-highlight=chain]').evaluateAll(paths => paths.map(p => p.dataset.edgeId).sort()), f.longestChain.edgeIds);
+  await page.locator('#chain-toggle').uncheck(); assert.equal(await page.locator('.card.chain').count(), 0);
+  const partial = await open(t, 'partial'); await laidOut(partial);
+  assert.equal(await partial.locator('#chain-toggle').isDisabled(), true);
+  assert.match(await partial.locator('#chain-reason').innerText(), /incomplete/);
+  assert.match(await partial.locator('#warnings').innerText(), /Partial data/);
+  const empty = await open(t, 'empty'); await ready(empty);
+  assert.match(await empty.locator('#chain-reason').innerText(), /No unfinished/);
+});
+
+test('isolated issues, authoritative colours, blocker badges and context labels survive layout', async t => {
+  const isolated = await open(t, 'isolated'); await laidOut(isolated);
+  assert.equal(await isolated.locator('.card').count(), 3); assert.equal(await isolated.locator('.edge').count(), 0);
+  const states = await open(t, 'workflow-states'); await laidOut(states);
+  const f = fixtureData('workflow-states').cases[0].expected;
+  for (const node of f.nodes) {
+    assert.ok((await states.locator(`#issue-${node.id}`).getAttribute('class')).split(' ').includes(node.displayStatus));
+    if (['in_progress','review'].includes(node.displayStatus) && node.readiness.blockerIds.length) {
+      assert.match(await states.locator(`#issue-${node.id}`).innerText(), /blocker/);
+    }
+  }
+  // Presentation must not reinterpret unknown raw state names or readiness.
+  const modified = clone(f); modified.nodes[0].displayStatus = 'review'; modified.nodes[0].readiness.blockerIds = ['b'];
+  await states.route('**/api/v1/map', route => reply(route, modified));
+  await states.locator('#refresh').click(); await ready(states);
+  assert.ok((await states.locator(`#issue-${modified.nodes[0].id}`).getAttribute('class')).includes('review'));
+  assert.match(await states.locator(`#issue-${modified.nodes[0].id}`).innerText(), /1 blocker/);
+  const external = await open(t, 'external-unreadable'); await laidOut(external);
+  assert.equal(await external.locator('.card.context').count(), 3);
+  assert.match(await external.locator('#map').innerText(), /External context/);
+  assert.match(await external.locator('#map').innerText(), /Unavailable/);
+  if (process.env.LDM_SCREENSHOTS) await external.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'external.png')});
+});
+
+test('pan, anchored zoom, fit, search navigation, refresh and resize retain the pin without relayout', async t => {
+  const page = await open(t, 'reference'); await laidOut(page);
+  const layoutMs = await page.locator('#map').getAttribute('data-layout-ms');
+  await page.locator('#search').fill('oauth-1');
+  assert.equal(await page.locator('.card').count(), 26, 'Search does not truncate the graph');
+  assert.equal(await visibleInMap(page, 'i1'), true);
+  await page.locator('#next-match').click(); assert.match(await page.locator('#match-position').innerText(), /Result 2 of/);
+  await page.locator('#previous-match').click(); assert.match(await page.locator('#match-position').innerText(), /Result 1 of/);
+  await page.locator('#search').press('Enter'); assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'i1');
+  await page.locator('#search').fill('no-match'); assert.equal(await page.locator('#issue-i1').getAttribute('aria-pressed'), 'true');
+  await page.locator('#search').fill('');
+  await page.locator('#fit-map').click();
+  const fitZoom = Number(await page.locator('#map').getAttribute('data-zoom'));
+  await page.locator('#zoom-in').click(); assert.ok(Number(await page.locator('#map').getAttribute('data-zoom')) > fitZoom);
+  await page.locator('#zoom-out').click(); assert.ok(Math.abs(Number(await page.locator('#map').getAttribute('data-zoom')) - fitZoom) < .001);
+  await page.locator('#map').focus();
+  const before = await page.locator('.graph').getAttribute('style');
+  await page.keyboard.press('ArrowRight'); assert.notEqual(await page.locator('.graph').getAttribute('style'), before);
+  const box = await page.locator('#map').boundingBox();
+  await page.mouse.move(box.x + 8, box.y + 8); await page.mouse.down();
+  await page.mouse.move(box.x + 60, box.y + 45); await page.mouse.up();
+  const dragged = await page.locator('.graph').getAttribute('style'); assert.notEqual(dragged, before);
+  await page.mouse.wheel(0, -120); await page.waitForFunction(z => Number(document.getElementById('map').dataset.zoom) > z, fitZoom);
+  await page.setViewportSize({width: 1000, height: 900});
+  await page.waitForFunction(() => document.getElementById('map').clientWidth < 700);
+  assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'i1');
+  await waitVisibleInMap(page, 'i1');
+  assert.equal(await visibleInMap(page, 'i1'), true);
+  await page.locator('#map').evaluate(map => { map.style.height = '450px'; });
+  await page.waitForFunction(() => document.getElementById('map').clientHeight === 448);
+  await waitVisibleInMap(page, 'i1');
+  assert.equal(await visibleInMap(page, 'i1'), true);
+  await page.locator('#refresh').click(); await ready(page);
+  assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'i1');
+  assert.equal(await page.locator('#map').getAttribute('data-layout-ms'), layoutMs);
+  await page.setViewportSize({width: 390, height: 844});
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.keyboard.press('Escape'); assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), null);
+});
+
+// Hold a completed response, deliberately deliver it after terminate(), and prove
+// that a generation guard protects cancellation and changes of scope.
+async function holdFirstLayout(page) {
+  await page.addInitScript(() => {
+    const NativeWorker = window.Worker;
+    let first = true;
+    window.Worker = class {
+      constructor(url) {
+        const hold = first; first = false;
+        this.worker = new NativeWorker(url);
+        this.worker.onmessage = event => {
+          if (hold && event.data.result) window.deliverOldLayout = () => this.onmessage?.(event);
+          else this.onmessage?.(event);
+        };
+        this.worker.onerror = event => this.onerror?.(event);
+      }
+      postMessage(message) { this.worker.postMessage(message); }
+      terminate() { this.worker.terminate(); }
+    };
+  });
+}
+test('cancellation remains usable and late layout responses cannot revive cancelled or superseded maps', async t => {
+  for (const changeScope of [false, true]) {
+    const page = await open(t, 'no-milestone', holdFirstLayout);
+    await page.waitForFunction(() => Boolean(window.deliverOldLayout));
+    assert.equal(await page.locator('#cancel-layout').isVisible(), true);
+    if (changeScope) {
+      await check(page, 'Foundation'); await laidOut(page);
+      assert.equal(await page.locator('.card').count(), 1);
+    } else {
+      await page.locator('#cancel-layout').click();
+      assert.equal(await page.locator('#map').getAttribute('aria-busy'), 'false');
+      assert.match(await page.locator('#layout-status').innerText(), /cancelled/);
+    }
+    await page.evaluate(() => window.deliverOldLayout());
+    assert.equal(await page.locator('.card').count(), changeScope ? 1 : 0);
+    if (!changeScope) { await page.locator('#retry-layout').click(); await laidOut(page); assert.equal(await page.locator('.card').count(), 3); }
+  }
+});
+
+test('browser assets and worker load entirely from the Go origin; bundle hash is pinned', async t => {
+  const requests = [];
+  const page = await open(t, 'reference', async page => page.context().on('request', request => requests.push(request.url())));
+  await laidOut(page);
+  const origin = new URL(page.url()).origin;
+  assert.ok(requests.every(url => url.startsWith(`${origin}/`)), requests.join('\n'));
+  for (const asset of ['/graph.js', '/graph.css', '/layout-worker.js', '/vendor/dagre-1.1.8.min.js', '/vendor/dagre-LICENSE', '/vendor/graphlib-LICENSE']) {
+    const response = await page.request.get(`${origin}${asset}`); assert.equal(response.status(), 200, asset);
+    if (asset.endsWith('.min.js')) assert.equal(require('node:crypto').createHash('sha256').update(await response.body()).digest('hex'), 'c35b8d6f410ce7bdd302fc00cad27331184e52b2e738609e55ae3bbb4fb4849f');
+  }
+});
+
+test('500 selected issues and 2000 edges: record cold layout and data-to-paint timings without truncation', async t => {
+  const runs = [];
+  const page = await open(t, 'large');
+  for (let i = 0; i < 5; i++) {
+    if (i) await page.reload();
+    await laidOut(page);
+    assert.equal(await page.locator('.card').count(), 500); assert.equal(await page.locator('.edge').count(), 2000);
+    runs.push(await page.locator('#map').evaluate(map => ({layoutMs: Number(map.dataset.layoutMs), readyMs: Number(map.dataset.readyMs)})));
+  }
+  const result = {browser: browser.version(), viewport: '1440x1100', headless: true, nodes: 500, edges: 2000,
+    timing: 'Worker layout and snapshot-to-first-paint opportunity (includes startup, transfer and DOM)', runs,
+    targetMet: runs.every(run => run.readyMs < 2000)};
+  t.diagnostic(JSON.stringify(result));
+  if (process.env.LDM_PERFORMANCE_FILE) require('node:fs').writeFileSync(process.env.LDM_PERFORMANCE_FILE, JSON.stringify(result, null, 2));
+  // Performance is recorded honestly, not made a flaky cross-machine assertion.
+  assert.ok(runs.every(run => Number.isFinite(run.layoutMs) && Number.isFinite(run.readyMs)));
+  await page.locator('#search').fill('PERF-500'); await page.locator('#search').press('Enter');
+  assert.equal(await visibleInMap(page, 'perf-499'), true);
+  if (process.env.LDM_SCREENSHOTS) await page.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'large-focused.png')});
 });
