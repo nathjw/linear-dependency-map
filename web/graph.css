@@ -27,7 +27,7 @@
   padding:20px;
   color:#8b949e;
 }
-.graph svg {
+.graph > svg {
   position:absolute;
   inset:0;
   width:100%;
@@ -40,54 +40,105 @@
   display:flex;
   flex-direction:column;
   align-items:stretch;
-  justify-content:center;
   text-align:left;
   white-space:normal;
-  background:#161b22;
-  color:#e6edf3;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--fill) 5%,#171f2a),#171f2a 28px);
+  color:#e7edf5;
   min-height:0;
-  border:2px solid var(--milestone,#8b949e);
-  border-radius:7px;
-  padding:9px 12px;
-  box-shadow:0 2px 4px #01040966;
+  border:1px solid #384455;
+  border-left:8px solid var(--fill);
+  border-radius:8px;
+  padding:10px 12px 9px;
+  box-shadow:0 1px 2px #0002;
   cursor:pointer;
+  overflow-wrap:anywhere;
 }
 .graph .card:hover {
-  background:#21262d;
+  border-top-color:#b5c5d9;
+  border-right-color:#b5c5d9;
+  border-bottom-color:#b5c5d9;
+}
+.card-measure {
+  visibility:hidden;
+  pointer-events:none;
+}
+.card-measure .card {
+  width:284px;
 }
 .card strong {
   font-size:10px;
   line-height:14px;
   font-weight:500;
-  color:#8b949e;
+  color:#a7b5c7;
 }
 .card .title {
   font-size:14px;
   font-weight:600;
-  line-height:18px;
-  margin:4px 0 6px;
-  display:-webkit-box;
-  -webkit-box-orient:vertical;
-  -webkit-line-clamp:3;
-  overflow:hidden;
-  overflow-wrap:anywhere;
+  line-height:19px;
+  margin:4px 0 8px;
+  min-height:38px;
 }
-.card .card-status {
-  color:var(--fill);
-  font-size:11px;
+.card-footer {
+  display:flex;
+  align-items:baseline;
+  gap:6px;
+  color:#adbbcc;
+  font-size:10px;
   line-height:14px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
 }
-.card .card-status:before {
-  content:"";
-  display:inline-block;
+.milestone-marker {
   width:7px;
   height:7px;
-  border-radius:50%;
-  background:var(--fill);
-  margin-right:5px;
+  flex-shrink:0;
+  border-radius:2px;
+  background:var(--milestone);
+}
+.card-fields {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);
+  gap:8px;
+  margin-top:8px;
+  padding-top:8px;
+  border-top:1px solid #323f50;
+}
+.card-field-label {
+  display:block;
+  color:#a7b5c7;
+  font-size:9px;
+  line-height:12px;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  margin-bottom:3px;
+}
+.card-value {
+  display:flex;
+  align-items:flex-start;
+  gap:5px;
+  color:var(--fill);
+  font-size:11px;
+  line-height:16px;
+  font-weight:650;
+}
+.card-value + .card-value,.card-note {
+  margin-top:3px;
+}
+.state-icon {
+  display:inline-block;
+  width:14px;
+  height:14px;
+  flex-shrink:0;
+  margin-top:1px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.card-note {
+  display:block;
+  color:#b3bfce;
+  font-size:10px;
+  line-height:14px;
 }
 .graph .card.context {
   border-style:dashed;
@@ -96,7 +147,7 @@
   opacity:.35;
 }
 .graph .card[aria-pressed=true] {
-  outline:3px solid #58a6ff;
+  outline:1px solid #aebdce;
   outline-offset:3px;
 }
 .graph .card:focus-visible {
@@ -104,10 +155,10 @@
   outline-offset:4px;
 }
 .graph .card.chain {
-  box-shadow:0 0 0 3px #d29922;
+  box-shadow:0 0 0 2px #d29922,0 1px 2px #0002;
 }
 .graph .card.in-cycle {
-  box-shadow:0 0 0 2px #db61a2;
+  box-shadow:0 0 0 2px #db61a2,0 1px 2px #0002;
 }
 .graph .card.search-match .title {
   text-decoration:underline;
@@ -116,7 +167,7 @@
 .card-badges {
   font-size:10px;
   line-height:14px;
-  color:#8b949e;
+  color:#b4c1d2;
   margin-top:4px;
 }
 .graph .edge {
