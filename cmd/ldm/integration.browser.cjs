@@ -4,6 +4,7 @@ const {test, before, after} = require('node:test');
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
 const {once} = require('node:events');
+const {createConnection} = require('node:net');
 const path = require('node:path');
 const {readFileSync} = require('node:fs');
 const {chromium} = require(process.env.LDM_PLAYWRIGHT_MODULE || '../../web/tests/node_modules/playwright');
@@ -20,13 +21,23 @@ async function open(t, scenario) {
   child.stdout.on('data', chunk => { output += chunk; });
   child.stderr.on('data', chunk => { output += chunk; });
   const exited = once(child, 'exit');
+  let context;
   t.after(async () => {
-    if (child.exitCode === null) child.kill('SIGTERM');
-    const timer = setTimeout(() => child.kill('SIGKILL'), 8000);
-    const [code, signal] = await exited;
-    clearTimeout(timer);
-    assert.equal(code, 0, `Harness exit: ${code}/${signal}: ${output}`);
-    assert.ok(!output.includes(secret), 'No credential in recorded logs');
+    // Node runs these hooks in registration order. Close browser connections
+    // before asking Go to drain them, including speculative idle sockets.
+    try {
+      await context?.close();
+    } finally {
+      if (child.exitCode === null) child.kill('SIGTERM');
+      const timer = setTimeout(() => child.kill('SIGKILL'), 8000);
+      try {
+        const [code, signal] = await exited;
+        assert.equal(code, 0, `Harness exit: ${code}/${signal}: ${output}`);
+        assert.ok(!output.includes(secret), 'No credential in recorded logs');
+      } finally {
+        clearTimeout(timer);
+      }
+    }
   });
   const url = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('Startup timeout: ' + output)), 10000);
@@ -37,14 +48,13 @@ async function open(t, scenario) {
       if (match) { clearTimeout(timer); resolve(match[0]); }
     });
   });
-  const context = await browser.newContext({viewport: {width: 1440, height: 1100}, timezoneId: 'Australia/Brisbane'});
+  context = await browser.newContext({viewport: {width: 1440, height: 1100}, timezoneId: 'Australia/Brisbane'});
   const page = await context.newPage(), errors = [], bodies = [], requests = [];
   page.setDefaultTimeout(10000);
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => requests.push({url: request.url(), headers: request.headers(), body: request.postData()}));
   page.on('response', response => { if (response.url().includes('/api/')) bodies.push(response.text().catch(() => '')); });
   t.after(async () => {
-    await context.close();
     const payloads = await Promise.all(bodies);
     assert.ok(payloads.some(body => body.includes('"nodes"')), 'Inspected a completed map response');
     assert.ok(payloads.every(body => !body.includes(secret)), 'No credential in browser responses');
@@ -124,4 +134,15 @@ test('assembled cycle analysis reaches the renderer without reversing edges', as
   assert.match(await page.locator('#chain-reason').innerText(), /cycles/);
   const arrows = await page.locator('.edge').evaluateAll(edges => edges.map(e => `${e.dataset.source}->${e.dataset.target}`).sort());
   assert.deepEqual(arrows, expected.edges.map(e => `${e.source}->${e.target}`).sort());
+});
+
+// Chromium can open speculative sockets without sending an HTTP request. Keep
+// one such connection alive for the context's lifetime to exercise teardown.
+test('browser teardown closes idle connections before stopping the server', async t => {
+  const page = await open(t, 'reference');
+  const url = new URL(page.url());
+  const idle = createConnection({host: url.hostname, port: Number(url.port)});
+  page.context().once('close', () => idle.destroy());
+  t.after(() => idle.destroy());
+  await once(idle, 'connect');
 });

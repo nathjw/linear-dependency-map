@@ -33,7 +33,20 @@ validation limits. To try embedded demonstration data on Linux without a key:
 ./bin/ldm serve --fixture reference --no-open
 ```
 
-Use `--port 8788` for another fixed port or `--port 0` for a free one. The
+The CLI uses [Cobra](https://github.com/spf13/cobra), with help and examples for
+every command:
+
+```sh
+ldm --help
+ldm serve --help
+ldm help auth set
+ldm completion bash --help    # Setup instructions for your shell
+```
+
+Tab completion supports Bash, Zsh, Fish and PowerShell, including fixture names.
+See [shell completion setup](docs/operator-guide.md#help-and-shell-completion).
+
+Use `--port 8788` (or `-p 8788`) for another fixed port or `--port 0` for a free one. The
 listener binds only IPv4 `127.0.0.1`. Ctrl-C/SIGTERM shuts it down.
 Restart after `ldm auth set` or `ldm auth clear`; clear removes local credentials,
 not the key in Linear. Credentials are AES-256-GCM encrypted in

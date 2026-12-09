@@ -10,11 +10,14 @@ All entries were checked against the pinned inputs on 9 December 2026.
 Go module content is identified by the exact version and `h1:` digest in the
 packaged `go.mod`/`go.sum`. The build uses Go module downloads and `go mod verify`,
 never a floating branch. These modules provide the runtime dependency closure
-across platform implementations; shellescape and wincred are not linked in the
-Linux binary. `BUILDINFO.txt` records the actual linked module versions/digests.
+across platform implementations; shellescape, wincred and mousetrap are not linked
+in the Linux binary. `BUILDINFO.txt` records the actual linked module versions/digests.
 
 | Module | Pinned version | Licence | Upstream |
 | --- | --- | --- | --- |
+| github.com/spf13/cobra | v1.10.2 | Apache-2.0 | https://github.com/spf13/cobra/tree/v1.10.2 |
+| github.com/spf13/pflag | v1.0.9 | BSD-3-Clause | https://github.com/spf13/pflag/tree/v1.0.9 |
+| github.com/inconshreveable/mousetrap | v1.1.0 | Apache-2.0 | https://github.com/inconshreveable/mousetrap/tree/v1.1.0 |
 | github.com/zalando/go-keyring | v0.2.6 | MIT | https://github.com/zalando/go-keyring/tree/v0.2.6 |
 | github.com/gofrs/flock | v0.13.0 | BSD-3-Clause | https://github.com/gofrs/flock/tree/v0.13.0 |
 | github.com/godbus/dbus/v5 | v5.1.0 | BSD-2-Clause | https://github.com/godbus/dbus/tree/v5.1.0 |
@@ -50,6 +53,12 @@ included in the package. First-party UI code uses system fonts and no external
 font/image service.
 
 ## Go module licence texts
+
+Cobra v1.10.2, pflag v1.0.9 and mousetrap v1.1.0 retain their full, unmodified
+upstream licence texts in [cobra-LICENSE](licenses/cobra-LICENSE),
+[pflag-LICENSE](licenses/pflag-LICENSE) and
+[mousetrap-LICENSE](licenses/mousetrap-LICENSE). Both package scripts include
+these files. Mousetrap supports Cobra's Windows console detection.
 
 ## github.com/zalando/go-keyring v0.2.6
 

@@ -4,14 +4,12 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strings"
 	"syscall"
 
 	"github.com/nathjw/linear-dependency-map/internal/contract"
@@ -43,7 +41,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx, os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
 }
@@ -76,35 +74,11 @@ func applicationDirectory() (string, error) {
 	}
 	return filepath.Join(home, ".ldm"), nil
 }
-func (a application) run(ctx context.Context, args []string) error {
-	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
-		fmt.Fprintln(a.out, "Usage: ldm auth set | ldm auth clear | ldm serve [--port 8787] [--no-open] [--fixture <name>]\nCredential changes take effect after restart. Clear removes local credentials only; it does not revoke the key in Linear.\nFixtures: "+strings.Join(fixtures.Names(), ", "))
-		return nil
-	}
-	if args[0] == "auth" {
-		return a.auth(ctx, args[1:])
-	}
-	if args[0] != "serve" {
-		return errors.New("unknown command; run ldm help")
-	}
-	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
-	flags.SetOutput(io.Discard) // Do not echo untrusted arguments in errors.
-	name := flags.String("fixture", "", "embedded demonstration fixture")
-	port := flags.Int("port", 8787, "IPv4 loopback port (0 chooses an available port)")
-	noOpen := flags.Bool("no-open", false, "print URL without opening a browser")
-	if err := flags.Parse(args[1:]); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return a.run(ctx, []string{"help"})
-		}
-		return errors.New("invalid serve options; run ldm help")
-	}
-	if flags.NArg() != 0 || *port < 0 || *port > 65535 {
-		return errors.New("invalid serve options or port; run ldm help")
-	}
+func (a application) serve(ctx context.Context, name string, port int, noOpen bool) error {
 	var handler http.Handler
 	var err error
-	if *name != "" {
-		handler, err = fixtureHandler(*name)
+	if name != "" {
+		handler, err = fixtureHandler(name)
 		if err == nil {
 			fmt.Fprintln(a.out, "Demonstration data only; no live Linear connection.")
 		}
@@ -141,18 +115,15 @@ func (a application) run(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	return server.Run(ctx, handler, server.RunOptions{Port: *port, NoOpen: *noOpen, OpenBrowser: a.open, Output: a.out})
+	return server.Run(ctx, handler, server.RunOptions{Port: port, NoOpen: noOpen, OpenBrowser: a.open, Output: a.out})
 }
 
-func (a application) auth(ctx context.Context, args []string) error {
-	if len(args) != 1 || (args[0] != "set" && args[0] != "clear") {
-		return errors.New("use ldm auth set or ldm auth clear; API keys are entered privately, never as arguments")
-	}
+func (a application) auth(ctx context.Context, clearCredential bool) error {
 	store, err := a.store()
 	if err != nil {
 		return err
 	}
-	if args[0] == "clear" {
+	if clearCredential {
 		if err := store.Clear(ctx); err != nil {
 			return err
 		}
@@ -178,7 +149,7 @@ func (a application) auth(ctx context.Context, args []string) error {
 func fixtureHandler(name string) (http.Handler, error) {
 	f, err := fixtures.Read(name)
 	if err != nil {
-		return nil, errors.New("unknown or invalid fixture; run ldm help")
+		return nil, errors.New("cannot load demonstration fixture; run ldm serve --help")
 	}
 	service, err := fixtures.NewService(name)
 	if err != nil {
