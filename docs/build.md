@@ -152,7 +152,7 @@ python3 scripts/verify-package.py bin/ldm
 go test -c -o bin/ldm-integration.test ./cmd/ldm
 npm ci --prefix web/tests
 (cd web/tests && npx playwright install chromium)
-node --test web/tests/browser.test.cjs cmd/ldm/integration.browser.cjs
+node --test web/tests/snapshot.test.cjs web/tests/layout.test.cjs web/tests/browser.test.cjs cmd/ldm/integration.browser.cjs
 ```
 
 Node/Playwright are development-only dependencies, pinned in

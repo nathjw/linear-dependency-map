@@ -491,6 +491,81 @@ test('isolated issues, authoritative colours, blocker badges and context labels 
   if (process.env.LDM_SCREENSHOTS) await external.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'external.png')});
 });
 
+function gridSnapshot(count) {
+  const snapshot = clone(fixtureData('isolated').cases[0].expected), template = snapshot.nodes[0];
+  snapshot.nodes = Array.from({length: count}, (_, i) => {
+    const node = clone(template);
+    node.id = node.issue.id = `grid-${String(i).padStart(3, '0')}`;
+    node.issue.identifier = `GRID-${i + 1}`; node.issue.title = `Card ${i + 1} in a compact dependency map`;
+    node.issue.milestoneId = i % 2 ? 'm1' : 'm2';
+    if (i % 3 === 0) { node.displayStatus = 'done'; node.issue.state = {id:'completed',name:'Done',type:'completed'}; }
+    return node;
+  });
+  snapshot.edges = []; snapshot.cycles = [];
+  snapshot.counts = {primary: count, context: 0, unavailable: 0};
+  return snapshot;
+}
+const allCardsVisible = page => page.locator('#map').evaluate(map => {
+  const bounds = map.getBoundingClientRect();
+  return [...map.querySelectorAll('.card')].every(card => {
+    const box = card.getBoundingClientRect();
+    return box.left >= bounds.left && box.top >= bounds.top && box.right <= bounds.right && box.bottom <= bounds.bottom;
+  });
+});
+
+test('unrelated cards fit at 100%, use rows and columns, and move completed cards toward the top on refresh', async t => {
+  const snapshot = gridSnapshot(12);
+  const page = await open(t, 'isolated', page => page.route('**/api/v1/map', route => reply(route, snapshot)));
+  await laidOut(page);
+  assert.equal(Number(await page.locator('#map').getAttribute('data-zoom')), 1);
+  assert.equal(await allCardsVisible(page), true);
+  const positions = await page.locator('.card').evaluateAll(cards => cards.map(c => ({x:c.style.left,y:c.style.top,done:c.classList.contains('done')})));
+  assert.ok(new Set(positions.map(p => p.x)).size > 1);
+  assert.ok(new Set(positions.map(p => p.y)).size > 1);
+  assert.ok(Math.max(...positions.filter(p => p.done).map(p => parseFloat(p.y))) <= Math.min(...positions.filter(p => !p.done).map(p => parseFloat(p.y))));
+  if (process.env.LDM_SCREENSHOTS) await page.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'compact-grid.png')});
+  const id = snapshot.nodes.at(-1).id, before = await page.locator(`#issue-${id}`).evaluate(c => parseFloat(c.style.top));
+  snapshot.nodes.at(-1).displayStatus = 'done';
+  snapshot.nodes.at(-1).issue.state = {id:'completed',name:'Done',type:'completed'};
+  await page.locator('#refresh').click(); await laidOut(page); await ready(page);
+  assert.ok(await page.locator(`#issue-${id}`).evaluate(c => parseFloat(c.style.top)) < before);
+  assert.equal(await allCardsVisible(page), true);
+});
+
+for (const fitControl of ['button', 'Home']) test(`sparse 176-card map fits after resize with active search using ${fitControl} and retains the pin`, async t => {
+  const snapshot = gridSnapshot(176);
+  for (let i = 0; i < 72; i += 4) for (let j = 0; j < 3; j++) {
+    const source = snapshot.nodes[i+j].id, target = snapshot.nodes[i+j+1].id;
+    snapshot.edges.push({id:`${source}->${target}`,source,target,relationIds:[]});
+  }
+  const page = await open(t, 'isolated', page => page.route('**/api/v1/map', route => reply(route, snapshot)));
+  await laidOut(page);
+  assert.equal(await page.locator('.card').count(), 176); assert.equal(await page.locator('.edge').count(), 54);
+  assert.ok(Number(await page.locator('#map').getAttribute('data-zoom')) > .25);
+  assert.equal(await allCardsVisible(page), true, 'Initial fitting must not clamp zoom and clip the map');
+  if (process.env.LDM_SCREENSHOTS) await page.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'compact-sparse.png')});
+  const width = await page.locator('.graph').evaluate(graph => parseFloat(graph.style.width));
+  await page.evaluate(() => window.ldm.selectIssue('grid-175', {focusDetails:false}));
+  await page.locator('#search').fill('GRID-1');
+  assert.ok(Number(await page.locator('#map').getAttribute('data-zoom')) >= .9);
+  await page.setViewportSize({width: 1000, height: 1200});
+  await page.waitForFunction(() => document.getElementById('map').clientWidth < 700);
+  if (fitControl === 'button') await page.locator('#fit-map').click();
+  else { await page.locator('#map').focus(); await page.keyboard.press('Home'); }
+  await laidOut(page);
+  assert.ok(await page.locator('.graph').evaluate(graph => parseFloat(graph.style.width)) < width);
+  assert.equal(await allCardsVisible(page), true);
+  assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'grid-175');
+  assert.equal(await page.locator('#search').inputValue(), 'GRID-1');
+  assert.ok(await page.locator('.card.search-match').count() > 1);
+  // Fit suppresses automatic search centering only for this layout request.
+  // Explicit navigation to the next result still restores a readable camera.
+  await page.locator('#next-match').click();
+  assert.ok(Number(await page.locator('#map').getAttribute('data-zoom')) >= .9);
+  const nextMatch = await page.evaluate(() => window.ldm.getState().matchingIds[1]);
+  assert.equal(await visibleInMap(page, nextMatch), true);
+});
+
 test('pan, anchored zoom, fit, search navigation, refresh and resize retain the pin without relayout', async t => {
   const page = await open(t, 'reference'); await laidOut(page);
   const layoutMs = await page.locator('#map').getAttribute('data-layout-ms');

@@ -59,10 +59,19 @@ and opens with `noopener noreferrer`.
 renderMap(document.getElementById("map"), state, selectIssue, emptyPrompt);
 ```
 
-The renderer uses automatic Dagre placement, independent of optional fixture
-positions. Layout runs in a cancellable worker. It caches geometry across
-non-geometry publications and same-geometry refreshes; search and pins never
-trigger a new layout. `snapshotReceivedAt` is a browser-only performance timestamp
+The renderer lays out dependency islands with Dagre, then packs them alongside
+isolated cards into rows and columns shaped for the map viewport. It compares
+packing widths to maximize fitted zoom (up to 100%); unrelated issues form a grid.
+Completed groups get first choice of upper space, followed by cancelled, review,
+started and queued groups. Milestone IDs group ties. Dependency direction takes
+precedence over progress order inside an island, and arrows retain their endpoints.
+
+Layout runs in a cancellable worker, independent of optional fixture positions.
+The initial view fits every card. Pan, zoom and resize preserve the camera;
+explicit **Fit map** repacks when the viewport size has changed. The renderer
+caches geometry across non-geometry publications and same-geometry refreshes;
+status or milestone changes participate in the layout key, while search and pins
+never trigger a new layout. `snapshotReceivedAt` is a browser-only performance timestamp
 recorded when the shell accepts a map response, never part of `ldm.v1`.
 
 `window.ldm` exposes:
@@ -96,7 +105,7 @@ are not embedded or needed to build/run the application. From the repository roo
 go build -trimpath -o bin/ldm ./cmd/ldm
 npm ci --prefix web/tests
 (cd web/tests && npx playwright install chromium)
-node --test web/tests/browser.test.cjs
+node --test web/tests/layout.test.cjs web/tests/browser.test.cjs
 ```
 
 The runner starts isolated real Go fixture servers on `127.0.0.1` with ephemeral
