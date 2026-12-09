@@ -146,13 +146,59 @@
 .graph .card.dimmed {
   opacity:.35;
 }
-.graph .card[aria-pressed=true] {
-  outline:1px solid #aebdce;
-  outline-offset:3px;
+.graph .card.focus-dimmed {
+  opacity:.26;
+}
+/* Separate from the state stripe, context border, cycle ring and keyboard
+   outline. These decorations never participate in card measurement/layout. */
+.graph .card[data-relation=incoming] { --relation:#ff9187; }
+.graph .card[data-relation=outgoing] { --relation:#6ecbff; }
+.graph .card[data-relation=selected],.graph .card[data-relation=both] { --relation:#eef4fb; }
+.graph .card:where([data-relation]:not([data-relation=none])):after {
+  content:"";
+  position:absolute;
+  /* Account for the 8px state stripe at the button's padding origin. */
+  inset:-7px -7px -7px -14px;
+  border:2px solid var(--relation);
+  border-radius:12px;
+  pointer-events:none;
+}
+.graph .card[data-relation=both]:after {
+  border-color:#ff9187 #6ecbff #6ecbff #ff9187;
+}
+.relationship-label {
+  display:none;
+  position:absolute;
+  top:-28px;
+  left:0;
+  max-width:calc(100% - 8px);
+  padding:1px 7px;
+  border:1px solid #3b4b5d;
+  border-radius:4px;
+  background:#16212d;
+  color:var(--relation);
+  font-size:11px;
+  font-weight:600;
+  line-height:17px;
+  white-space:nowrap;
+  pointer-events:none;
+}
+.card:not([data-relation=none]) .relationship-label {
+  display:block;
+}
+.card[data-relation=selected] .relationship-label {
+  background:#eef4fb;
+  border-color:#eef4fb;
+  color:#172332;
+}
+.card[data-relation=both] .relationship-label {
+  border-top-color:#ff9187;
+  border-bottom-color:#6ecbff;
 }
 .graph .card:focus-visible {
-  outline:3px solid #e6edf3;
-  outline-offset:4px;
+  opacity:1;
+  outline:3px dashed #eef4fb;
+  outline-offset:9px;
 }
 .graph .card.in-cycle {
   box-shadow:0 0 0 2px #db61a2,0 1px 2px #0002;
@@ -174,12 +220,12 @@
   opacity:.7;
 }
 .graph .edge[data-highlight=incoming] {
-  stroke:#f85149;
+  stroke:#ff9187;
   stroke-width:2.5;
   opacity:1;
 }
 .graph .edge[data-highlight=outgoing] {
-  stroke:#58a6ff;
+  stroke:#6ecbff;
   stroke-width:2.5;
   opacity:1;
 }
@@ -189,15 +235,27 @@
   opacity:1;
 }
 .legend .incoming-key:before {
-  background:#f85149;
+  background:#ff9187;
   height:3px;
 }
 .legend .outgoing-key:before {
-  background:#58a6ff;
+  background:#6ecbff;
   height:3px;
 }
 .legend .cycle-key:before {
   background:#db61a2;
+}
+.graph .edge.satisfied {
+  stroke-dasharray:5 5;
+}
+.graph .edge.focus-dimmed {
+  opacity:.14;
+}
+.legend .satisfied-key:before {
+  background:none;
+  height:0;
+  border-top:2px dashed #adbbcc;
+  border-radius:0;
 }
 .search-empty {
   position:absolute;

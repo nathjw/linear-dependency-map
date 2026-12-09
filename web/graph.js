@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const ns = "http://www.w3.org/2000/svg";
 const labels = {done: "Done", canceled: "Cancelled", review: "In review", in_progress: "In progress",
   startable: "Ready", blocked: "Blocked", attention: "Needs attention", unknown: "Unknown"};
-const colours = {muted: "#6e7681", incoming: "#f85149", outgoing: "#58a6ff", cycle: "#db61a2"};
+const colours = {muted: "#6e7681", incoming: "#ff9187", outgoing: "#6ecbff", cycle: "#db61a2"};
 // A stable ID-based colour does not change when milestones are filtered/reordered.
 export function milestoneColour(id) {
   if (id == null) return "#8b949e";
@@ -150,18 +150,32 @@ class DependencyMap {
       this.zoomAt(this.zoom * Math.exp(-Math.max(-120, Math.min(120, event.deltaY)) * .0025), event.clientX - box.left, event.clientY - box.top);
     }, {passive: false});
     root.addEventListener("pointerdown", event => {
-      if (!this.layout || event.button !== 0 || event.target.closest("button")) return;
+      if (!this.layout || !event.isPrimary || event.button !== 0 || event.target.closest("button,input,select,a")) return;
       root.focus({preventScroll: true});
-      this.drag = {id: event.pointerId, x: event.clientX, y: event.clientY};
+      this.drag = {id: event.pointerId, x: event.clientX, y: event.clientY,
+        startX: event.clientX, startY: event.clientY, moved: false};
       root.setPointerCapture(event.pointerId); root.classList.add("panning");
     });
     root.addEventListener("pointermove", event => {
       if (this.drag?.id !== event.pointerId) return;
+      if (Math.hypot(event.clientX - this.drag.startX, event.clientY - this.drag.startY) > 5) this.drag.moved = true;
+      if (!this.drag.moved) return;
       this.x += event.clientX - this.drag.x; this.y += event.clientY - this.drag.y;
       this.drag.x = event.clientX; this.drag.y = event.clientY; this.transform();
     });
     const release = () => { this.drag = null; root.classList.remove("panning"); };
-    root.addEventListener("pointerup", release); root.addEventListener("pointercancel", release);
+    root.addEventListener("pointerup", event => {
+      if (this.drag?.id !== event.pointerId) return;
+      const box = root.getBoundingClientRect();
+      const clicked = event.button === 0 && !this.drag.moved &&
+        Math.hypot(event.clientX - this.drag.startX, event.clientY - this.drag.startY) <= 5 &&
+        event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom &&
+        !document.elementFromPoint(event.clientX, event.clientY)?.closest("button,input,select,a");
+      release();
+      if (root.hasPointerCapture(event.pointerId)) root.releasePointerCapture(event.pointerId);
+      if (clicked) this.clearSelection({restoreFocus: false});
+    });
+    root.addEventListener("pointercancel", release);
     root.addEventListener("lostpointercapture", release);
     root.addEventListener("keydown", event => {
       if (event.target !== root || !this.layout) return;
@@ -173,12 +187,6 @@ class DependencyMap {
         else this.zoomAt(this.zoom * (event.key === "-" ? .8 : 1.25));
       }
     });
-    root.addEventListener("focusout", () => {
-      queueMicrotask(() => {
-        this.focused = root.contains(document.activeElement) ? document.activeElement.dataset.issueId : null;
-        this.highlight();
-      });
-    });
     this.size = {width: root.clientWidth, height: root.clientHeight};
     new ResizeObserver(() => {
       const next = {width: root.clientWidth, height: root.clientHeight};
@@ -189,10 +197,8 @@ class DependencyMap {
       this.size = next;
     }).observe(root);
   }
-  update(state, selectIssue, prompt) {
-    this.state = state; this.selectIssue = selectIssue;
-    // The shell passes its live state. Retain scalar comparisons separately.
-    this.pin = state.pinnedIssueId;
+  update(state, selectIssue, clearSelection, prompt) {
+    this.state = state; this.selectIssue = selectIssue; this.clearSelection = clearSelection;
     const changedQuery = this.query !== state.query; this.query = state.query;
     if (changedQuery) this.matchIndex = 0;
     this.matchIndex = Math.min(this.matchIndex, Math.max(0, state.matchingIds.length - 1));
@@ -206,7 +212,7 @@ class DependencyMap {
       });
       if (!state.snapshot?.nodes.length) {
         this.stop(); this.layout = null; this.geometryKey = null;
-        this.cards.clear(); this.paths.clear(); this.positions.clear(); this.hovered = null; this.focused = null;
+        this.cards.clear(); this.paths.clear(); this.positions.clear();
         this.root.replaceChildren(text("p", prompt || (state.snapshot ? "No issues match this scope." : state.message)));
         this.feedback("empty", "");
       } else {
@@ -254,7 +260,6 @@ class DependencyMap {
     this.stop();
     const generation = this.generation;
     this.layout = null; this.canvas = null; this.cards.clear(); this.paths.clear(); this.positions.clear();
-    this.hovered = null; this.focused = null;
     delete this.root.dataset.layoutMs; delete this.root.dataset.readyMs;
     this.root.replaceChildren(text("p", "Arranging every issue. You can cancel layout or change the scope."));
     this.started = fromArrival ? this.state.snapshotReceivedAt ?? performance.now() : performance.now();
@@ -319,10 +324,12 @@ class DependencyMap {
       marker.append(svg("path", {d: "M 0 0 L 10 5 L 0 10 z", fill})); defs.append(marker);
     }
     lines.append(defs);
+    const completed = this.completed = new Set(this.snapshot.nodes.filter(n => n.issue?.state.type === "completed").map(n => n.id));
     for (const edge of this.layout.edges) {
       const path = svg("path", {d: curve(edge.points), class: "edge", "data-edge-id": edge.id,
         "data-source": edge.source, "data-target": edge.target});
-      const title = svg("title", {}); title.textContent = `${edge.source} blocks ${edge.target}${this.cycleEdges.has(edge.id) ? ` · Cycle ${this.cycleEdges.get(edge.id)}` : ""}`;
+      path.classList.toggle("satisfied", completed.has(edge.source));
+      const title = svg("title", {}); title.textContent = `${edge.source} is a prerequisite of ${edge.target}${completed.has(edge.source) ? " · Done / satisfied" : ""}${this.cycleEdges.has(edge.id) ? ` · Cycle ${this.cycleEdges.get(edge.id)}` : ""}`;
       path.append(title); lines.append(path); this.paths.set(edge.id, path);
     }
     canvas.append(lines);
@@ -332,12 +339,9 @@ class DependencyMap {
       card.type = "button"; card.id = `issue-${node.id}`; card.dataset.issueId = node.id;
       card.style.left = `${position.x - position.width / 2}px`; card.style.top = `${position.y - position.height / 2}px`;
       card.style.width = `${position.width}px`; card.style.height = `${position.height}px`;
-      // Layout and keyboard panning can move cards beneath a stationary pointer.
-      // Only actual pointer movement should replace keyboard focus highlights.
-      card.addEventListener("pointermove", event => {
-        if (event.pointerType !== "touch" && this.hovered !== node.id) { this.hovered = node.id; this.highlight(); }
-      });
-      card.addEventListener("pointerleave", () => { this.hovered = null; this.highlight(); });
+      const relationLabel = text("span", "", "relationship-label");
+      relationLabel.setAttribute("aria-hidden", "true");
+      card.append(relationLabel);
       let pointerFocus = false;
       card.addEventListener("pointerdown", event => {
         if (event.button !== 0) return;
@@ -349,12 +353,12 @@ class DependencyMap {
         finally { pointerFocus = false; }
       });
       card.addEventListener("focus", () => {
-        this.hovered = null;
-        this.focused = node.id;
         if (!pointerFocus) this.ensureVisible(node.id);
-        this.highlight();
       });
-      card.addEventListener("click", event => this.selectIssue(node.id, {focusDetails: event.detail === 0}));
+      card.addEventListener("click", event => {
+        event.stopPropagation();
+        this.selectIssue(node.id, {focusDetails: event.detail === 0});
+      });
       this.cards.set(node.id, card); canvas.append(card);
     }
     this.searchNotice = text("p", "No issues match your search. Try an identifier or another title.", "search-empty");
@@ -377,23 +381,36 @@ class DependencyMap {
   }
   highlight() {
     if (!this.snapshot) return;
-    const active = this.hovered || this.focused || this.state.pinnedIssueId;
-    const neighbours = new Set(active ? [active] : []);
+    // Only explicit selection defines relationships. Residual focus/hover after
+    // clearing must not revive the neighbourhood or its focus dimming.
+    const active = this.state.pinnedIssueId;
+    const prerequisites = new Set(), dependents = new Set();
+    const focusing = Boolean(active && this.state.view.focusView);
     for (const edge of this.snapshot.edges) {
       const path = this.paths.get(edge.id); if (!path) continue;
       const incoming = active && edge.target === active, outgoing = active && edge.source === active;
-      if (incoming) neighbours.add(edge.source);
-      if (outgoing) neighbours.add(edge.target);
+      if (incoming) prerequisites.add(edge.source);
+      if (outgoing) dependents.add(edge.target);
       const kind = incoming ? "incoming" : outgoing ? "outgoing" : this.cycleEdges.has(edge.id) ? "cycle" : "muted";
       path.dataset.highlight = kind;
       path.setAttribute("marker-end", `url(#arrow-${kind})`);
-
+      path.classList.toggle("focus-dimmed", focusing && !incoming && !outgoing);
     }
     const matches = new Set(this.state.matchingIds), searching = Boolean(this.state.query.trim());
     for (const [id, card] of this.cards) {
       card.classList.toggle("dimmed", searching && !matches.has(id));
       card.classList.toggle("search-match", searching && matches.has(id));
-      card.classList.toggle("active", id === active);
+      const incoming = prerequisites.has(id), outgoing = dependents.has(id);
+      const role = id === active ? "selected" : incoming && outgoing ? "both" : incoming ? "incoming" : outgoing ? "outgoing" : "none";
+      const done = this.completed?.has(id);
+      const label = role === "selected" ? "Selected" : role === "both" ? "Prerequisite + dependent" :
+        role === "incoming" ? `Prerequisite${done ? " · Done / satisfied" : ""}` : role === "outgoing" ? "Depends on selection" : "";
+      card.dataset.relation = role;
+      card.querySelector(".relationship-label").textContent = label;
+      const description = role === "both" ? "Prerequisite of selection and depends on selection." :
+        role === "none" && active ? "No direct relationship to selection in the visible graph." : label;
+      card.setAttribute("aria-label", `${card.title}${description ? `. ${description}` : ""}`);
+      card.classList.toggle("focus-dimmed", focusing && role === "none");
       card.setAttribute("aria-pressed", String(id === this.state.pinnedIssueId));
     }
     if (this.searchNotice) this.searchNotice.hidden = !searching || matches.size > 0;
@@ -443,7 +460,7 @@ class DependencyMap {
 }
 
 let renderer;
-export function renderMap(root, state, selectIssue, prompt) {
+export function renderMap(root, state, selectIssue, clearSelection, prompt) {
   renderer ||= new DependencyMap(root);
-  renderer.update(state, selectIssue, prompt);
+  renderer.update(state, selectIssue, clearSelection, prompt);
 }

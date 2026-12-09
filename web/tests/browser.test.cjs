@@ -338,7 +338,7 @@ const waitVisibleInMap = (page, id) => page.waitForFunction(id => {
   return card.left >= map.left && card.right <= map.right && card.top >= map.top && card.bottom <= map.bottom;
 }, id);
 
-test('automatic reference layout preserves arrows, text, direct-neighbour hover/focus and pin state', async t => {
+test('automatic reference layout preserves arrows, text and selected direct relationships', async t => {
   const page = await open(t, 'reference'); await laidOut(page);
   const f = fixtureData('reference').cases[0].expected;
   assert.equal(await page.locator('#map .card').count(), f.nodes.length);
@@ -349,7 +349,8 @@ test('automatic reference layout preserves arrows, text, direct-neighbour hover/
       marker: path.getAttribute('marker-end'), curved: path.getAttribute('d').includes('Q'), dashed: getComputedStyle(path).strokeDasharray};
   }));
   assert.deepEqual(geometry.map(e => `${e.source}->${e.target}`).sort(), f.edges.map(e => e.id).sort());
-  assert.ok(geometry.every(e => e.topDown && e.marker && e.dashed === 'none'));
+  assert.ok(geometry.every(e => e.topDown && e.marker));
+  for (const edge of geometry) assert.equal(edge.dashed, f.nodes.find(n => n.id === edge.source).issue.state.type === 'completed' ? '5px, 5px' : 'none');
   assert.ok(geometry.some(e => e.curved));
   await page.locator('#issue-i14').focus();
   assert.equal(await visibleInMap(page, 'i14'), true);
@@ -358,9 +359,9 @@ test('automatic reference layout preserves arrows, text, direct-neighbour hover/
   const checkHighlights = async () => {
     assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), incoming.length);
     assert.equal(await page.locator('.edge[data-highlight=outgoing]').count(), outgoing.length);
-    assert.equal(await page.locator('.card:not(.dimmed)').count(), f.nodes.length);
+    assert.equal(await page.locator('.card:not(.focus-dimmed)').count(), neighbours.size);
   };
-  await checkHighlights();
+  assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), 0, 'Focus alone does not select');
   await page.keyboard.press('Enter');
   assert.equal(await page.locator('#issue-i14').getAttribute('aria-pressed'), 'true');
   await page.mouse.move(0, 0); await checkHighlights();
@@ -369,33 +370,30 @@ test('automatic reference layout preserves arrows, text, direct-neighbour hover/
   assert.equal(await page.locator('#issue-i14').getAttribute('aria-pressed'), 'false');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'issue-i14');
   await page.locator('#search').focus();
-  await page.locator('#issue-i14').hover(); await checkHighlights();
+  await page.locator('#issue-i14').hover();
+  assert.equal(await page.locator('.edge[data-highlight=incoming], .focus-dimmed').count(), 0);
   await page.mouse.move(0, 0);
   assert.equal(await page.locator('.card.dimmed').count(), 0);
   await page.locator('#fit-map').click();
   if (process.env.LDM_SCREENSHOTS) await page.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'reference.png')});
 });
 
-test('keyboard focus controls edge highlights until the pointer moves again', async t => {
+test('selection stays anchored while keyboard focus and pointer move elsewhere', async t => {
   const page = await open(t, 'reference'); await laidOut(page);
-  const expected = fixtureData('reference').cases[0].expected;
-  const assertIncoming = async id => assert.deepEqual(
-    await page.locator('.edge[data-highlight=incoming]').evaluateAll(edges => edges.map(e => e.dataset.edgeId).sort()),
-    expected.edges.filter(e => e.target === id).map(e => e.id).sort());
-  await page.locator('#issue-i14').focus();
-  await page.locator('#issue-i16').hover();
-  await assertIncoming('i16');
-  // Change focus while leaving the pointer parked on another visible card.
-  await page.locator('#map').focus();
-  await page.locator('#issue-i14').focus();
-  await assertIncoming('i14');
-  // Panning beneath a stationary pointer can also generate boundary events.
-  await page.locator('#issue-i16').dispatchEvent('pointerenter', {pointerType:'mouse'});
-  await assertIncoming('i14');
-  await page.locator('#issue-i16').hover();
-  await assertIncoming('i16');
-  await page.mouse.move(0,0);
-  await assertIncoming('i14');
+  await page.locator('#issue-i14').focus(); await page.keyboard.press('Enter');
+  const incoming = fixtureData('reference').cases[0].expected.edges.filter(e => e.target === 'i14').map(e => e.id).sort();
+  const assertAnchored = async () => assert.deepEqual(
+    await page.locator('.edge[data-highlight=incoming]').evaluateAll(edges => edges.map(e => e.dataset.edgeId).sort()), incoming);
+  await page.locator('#issue-i16').hover(); await assertAnchored();
+  await page.locator('#issue-i1').focus(); await assertAnchored();
+  assert.equal(await page.locator('#issue-i1').evaluate(el => getComputedStyle(el).opacity), '1', 'Keyboard focus lifts dimming');
+  assert.equal(await page.locator('#issue-i1').evaluate(el => getComputedStyle(el).outlineStyle), 'dashed');
+  await page.keyboard.press('Space');
+  assert.equal(await page.locator('#issue-i1').getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.focus-dimmed, .edge[data-highlight=incoming], .edge[data-highlight=outgoing]').count(), 0);
+  await page.locator('#issue-i1').hover();
+  assert.equal(await page.locator('.focus-dimmed').count(), 0, 'Residual pointer/focus cannot restore dimming');
 });
 
 test('real mouse click after Fit keeps the card stationary until activation; Tab still reveals cards', async t => {
@@ -1057,7 +1055,7 @@ test('measured 284px cards wrap long content without clipping or overlap at redu
     await page.locator('#zoom-out').click(); await page.locator('#zoom-out').click();
     const geometry = await page.locator('.card').evaluateAll(cards => cards.map(card => {
       const box = card.getBoundingClientRect(), css = getComputedStyle(card);
-      const inside = [...card.querySelectorAll('span,strong,small,svg')].every(el => {
+      const inside = [...card.querySelectorAll('span:not(.relationship-label),strong,small,svg')].every(el => {
         const r = el.getBoundingClientRect();
         return r.left >= box.left && r.right <= box.right + .5 && r.top >= box.top && r.bottom <= box.bottom + .5 && el.scrollWidth <= el.clientWidth + 1;
       });
@@ -1142,4 +1140,196 @@ test('invalid or blocked sidebar storage falls back to usable sections', async t
   assert.deepEqual(await page.locator('#details > details').evaluateAll(els => els.map(el => el.open)), [true, false, false]);
   await page.locator('#refresh').click(); await ready(page);
   assert.deepEqual(await page.locator('#details > details').evaluateAll(els => els.map(el => el.open)), [true, false, false]);
+});
+
+const pin = page => page.evaluate(() => window.ldm.getState().pinnedIssueId);
+const background = async page => {
+  await page.locator('#map').scrollIntoViewIfNeeded();
+  const box = await page.locator('#map').boundingBox();
+  return {x: box.x + 4, y: box.y + 4};
+};
+const clearBackground = async page => { const p = await background(page); await page.mouse.click(p.x, p.y); };
+
+test('Focus view preserves selection, survives clearing/reload, and nested content selects dimmed cards', async t => {
+  const page = await open(t); await laidOut(page);
+  const toggle = page.getByLabel('Focus view', {exact: true});
+  assert.equal(await toggle.isChecked(), true);
+  assert.equal(await page.locator('.focus-dimmed').count(), 0);
+  await page.locator('#issue-a .card-workflow svg circle').click();
+  assert.equal(await pin(page), 'a');
+  assert.equal(await page.locator('.card.focus-dimmed').count(), 2);
+  assert.equal(await page.locator('#issue-b').evaluate(el => getComputedStyle(el).opacity), '0.26');
+  await toggle.uncheck();
+  assert.equal(await pin(page), 'a');
+  assert.equal(await page.locator('.focus-dimmed').count(), 0);
+  assert.equal(await page.locator('#issue-a .relationship-label').innerText(), 'Selected');
+  await clearBackground(page);
+  assert.equal(await pin(page), null);
+  assert.match(await page.locator('#detail-content').innerText(), /Select an issue/);
+  assert.equal(await toggle.isChecked(), false);
+  await page.locator('#issue-b .card-field-label').first().click();
+  assert.equal(await pin(page), 'b');
+  assert.equal(await page.locator('.focus-dimmed').count(), 0);
+  await toggle.check();
+  assert.equal(await pin(page), 'b');
+  assert.equal(await page.locator('.card.focus-dimmed').count(), 2);
+  await page.locator('#issue-n .title').click();
+  assert.equal(await pin(page), 'n', 'A dimmed card is selectable through nested text');
+  await clearBackground(page);
+  assert.equal(await pin(page), null);
+  assert.equal(await toggle.isChecked(), true);
+  assert.equal(await page.locator('.focus-dimmed').count(), 0);
+  await page.locator('#issue-a').click();
+  await page.locator('#issue-details > summary').click();
+  await page.waitForFunction(() => window.ldm.getState().pinnedIssueId === null);
+  assert.equal(await page.locator('.focus-dimmed, .card[data-relation=selected]').count(), 0);
+  await toggle.uncheck();
+  await page.reload(); await laidOut(page);
+  assert.equal(await toggle.isChecked(), false);
+  await page.locator('#issue-a').click();
+  assert.equal(await page.locator('.focus-dimmed').count(), 0);
+  await page.keyboard.press('Escape');
+  assert.equal(await pin(page), null);
+});
+
+test('invalid and unavailable view storage defaults to focus enabled and never blocks toggling', async t => {
+  const page = await open(t); await laidOut(page);
+  for (const value of ['{invalid', 'null', '{"focusView":"false"}']) {
+    await page.evaluate(value => localStorage.setItem('ldm.view.v1', value), value);
+    await page.reload(); await laidOut(page);
+    assert.equal(await page.locator('#focus-view').isChecked(), true);
+  }
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {get() { throw new Error('Storage blocked'); }}));
+  await page.reload(); await laidOut(page);
+  await page.locator('#issue-a').click();
+  await page.locator('#focus-view').uncheck();
+  assert.equal(await pin(page), 'a');
+  assert.equal(await page.locator('.focus-dimmed').count(), 0);
+});
+
+test('background clicks clear but pans, cancellation, right-click and controls retain selection', async t => {
+  const page = await open(t); await laidOut(page);
+  for (const enabled of [true, false]) {
+    await page.locator('#focus-view').setChecked(enabled);
+    await page.locator('#issue-a').click();
+    const p = await background(page), before = await page.locator('.graph').getAttribute('style');
+    await page.mouse.move(p.x, p.y); await page.mouse.down();
+    await page.mouse.move(p.x + 40, p.y + 30, {steps: 5}); await page.mouse.up();
+    assert.equal(await pin(page), 'a');
+    assert.notEqual(await page.locator('.graph').getAttribute('style'), before);
+    // Returning to the origin is still a drag, not a click.
+    await page.mouse.move(p.x, p.y); await page.mouse.down();
+    await page.mouse.move(p.x + 30, p.y); await page.mouse.move(p.x, p.y); await page.mouse.up();
+    assert.equal(await pin(page), 'a');
+    for (const event of ['pointercancel', 'lostpointercapture']) {
+      await page.mouse.move(p.x, p.y); await page.mouse.down();
+      await page.locator('#map').dispatchEvent(event, {pointerId: 1, pointerType: 'mouse', isPrimary: true});
+      await page.mouse.up();
+      assert.equal(await pin(page), 'a', event);
+      assert.equal(await page.locator('#map').evaluate(el => el.classList.contains('panning')), false);
+    }
+    await page.mouse.click(p.x, p.y, {button: 'right'});
+    assert.equal(await pin(page), 'a');
+    await page.locator('#issue-b').click({button: 'right'});
+    assert.equal(await pin(page), 'a');
+    for (const id of ['zoom-in', 'zoom-out', 'fit-map']) {
+      await page.locator('#' + id).click(); await laidOut(page);
+      assert.equal(await pin(page), 'a');
+    }
+    await page.locator('#status-key > summary').click();
+    assert.equal(await pin(page), 'a');
+    const end = await background(page);
+    await page.mouse.move(end.x, end.y); await page.mouse.down();
+    await page.mouse.move(end.x + 2, end.y + 2); await page.mouse.up();
+    assert.equal(await pin(page), null, 'Small pointer jitter still counts as a click');
+    assert.equal(await page.locator('.focus-dimmed').count(), 0);
+  }
+});
+
+test('two-way relationships, self loops, independent search and readiness survive focus changes', async t => {
+  const page = await open(t, 'cycles'); await laidOut(page);
+  const snapshot = await page.evaluate(() => window.ldm.getState().snapshot);
+  await page.locator('#issue-a').click();
+  assert.equal(await page.locator('#issue-b').getAttribute('data-relation'), 'both');
+  assert.equal(await page.locator('#issue-b .relationship-label').innerText(), 'Prerequisite + dependent');
+  assert.match(await page.locator('#issue-b').getAttribute('aria-label'), /Prerequisite of selection and depends on selection/);
+  const frame = await page.locator('#issue-b').evaluate(el => {
+    const s = getComputedStyle(el, '::after');
+    return [s.borderTopColor, s.borderRightColor, s.borderWidth];
+  });
+  assert.deepEqual(frame, ['rgb(255, 145, 135)', 'rgb(110, 203, 255)', '2px']);
+  assert.equal(await page.locator('#issue-c').getAttribute('data-relation'), 'none', 'Indirect descendants are unrelated');
+  assert.equal(await page.locator('.edge[data-source=b][data-target=c]').evaluate(el => getComputedStyle(el).opacity), '0.14');
+  await page.locator('#search').fill('OAUTH-c');
+  assert.equal(await page.locator('#issue-c').evaluate(el => el.classList.contains('search-match') && el.classList.contains('focus-dimmed')), true);
+  await page.locator('#focus-view').uncheck();
+  assert.equal(await page.locator('#issue-b').getAttribute('data-relation'), 'both');
+  assert.equal(await page.locator('#issue-b').evaluate(el => getComputedStyle(el).opacity), '0.35', 'Search dimming persists without focus dimming');
+  await clearBackground(page);
+  assert.equal(await page.locator('.card.dimmed').count(), 3);
+  assert.equal(await page.locator('.focus-dimmed').count(), 0);
+  await page.locator('#search').fill('');
+  await page.locator('#focus-view').check();
+  await page.locator('#issue-d').focus(); await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#issue-d').getAttribute('data-relation'), 'selected');
+  assert.equal(await page.locator('#issue-d .relationship-label').innerText(), 'Selected');
+  assert.equal(await page.locator('.card.in-cycle').count(), 3);
+  assert.deepEqual(await page.evaluate(() => window.ldm.getState().snapshot), snapshot, 'Selection never changes analysis/readiness');
+});
+
+test('hidden and unavailable neighbours remain honest in the map and sidebar', async t => {
+  const page = await open(t, 'external-unreadable'); await laidOut(page);
+  await page.locator('#issue-a').click();
+  const before = await page.locator('#issue-a .card-dependencies').innerText();
+  assert.equal(await page.locator('.card').count(), 1);
+  assert.equal(await page.locator('.card[data-relation=incoming], .card[data-relation=outgoing]').count(), 0);
+  assert.equal(await page.locator('.relations button:disabled').count(), 3);
+  assert.equal(await page.getByText('Hidden by visibility filters', {exact: true}).count(), 3);
+  assert.match(await page.locator('#detail-content').innerText(), /stale or partial/);
+  await page.locator('#show-context').check(); await laidOut(page);
+  assert.equal(await pin(page), 'a');
+  assert.equal(await page.locator('.card[data-relation=incoming]').count(), 2);
+  assert.equal(await page.locator('#issue-unreadable').getAttribute('data-relation'), 'incoming');
+  assert.equal(await page.locator('#issue-outgoing').getAttribute('data-relation'), 'outgoing');
+  assert.equal(await page.locator('#issue-a .card-dependencies').innerText(), before);
+  await page.locator('#issue-incoming').click();
+  assert.match(await page.locator('#detail-content').innerText(), /own dependencies have not been fully loaded/);
+  await page.locator('#show-context').uncheck(); await laidOut(page);
+  assert.equal(await pin(page), null);
+  assert.equal(await page.locator('.focus-dimmed').count(), 0);
+});
+
+test('relationship labels, outlines and completed edges fit dense long-card graphs without relayout', async t => {
+  const snapshot = clone(fixtureData('reference').cases[0].expected);
+  snapshot.nodes.find(n => n.id === 'i14').issue.title = 'Long selected title '.repeat(20);
+  const page = await open(t, 'reference', page => page.route('**/api/v1/map', route => reply(route, snapshot)));
+  await laidOut(page);
+  await page.evaluate(() => { window.layoutEvents = 0; document.getElementById('map').addEventListener('ldm:layout', () => window.layoutEvents++); });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({width, height: 1100});
+    await page.locator('#fit-map').click(); await laidOut(page);
+    await page.locator('#zoom-out').click();
+    const before = await page.locator('.card').evaluateAll(cards => cards.map(c => c.getAttribute('style')));
+    const layouts = await page.evaluate(() => window.layoutEvents);
+    for (const id of ['i14', 'i16', 'i25']) {
+      await page.evaluate(id => window.ldm.selectIssue(id, {focusDetails: false}), id);
+      assert.deepEqual(await page.locator('.card').evaluateAll(cards => cards.map(c => c.getAttribute('style'))), before);
+      const overlap = await page.locator('.card').evaluateAll(cards => {
+        const rects = cards.map(c => c.getBoundingClientRect());
+        return cards.flatMap((c, i) => {
+          const label = c.querySelector('.relationship-label');
+          if (getComputedStyle(label).display === 'none') return [];
+          const r = label.getBoundingClientRect();
+          return rects.flatMap((other, j) => i !== j && r.left < other.right && r.right > other.left && r.top < other.bottom && r.bottom > other.top ? [c.id + '/' + cards[j].id] : []);
+        });
+      });
+      assert.deepEqual(overlap, [], 'Relationship labels never cover adjacent cards');
+    }
+    assert.equal(await page.evaluate(() => window.layoutEvents), layouts);
+    assert.equal(await page.locator('#issue-i25').evaluate(el => getComputedStyle(el).borderLeftWidth), '8px');
+    assert.equal(await page.locator('#issue-i12 .relationship-label').innerText(), 'Prerequisite · Done / satisfied');
+    assert.equal(await page.locator('.edge[data-source=i12][data-target=i25]').evaluate(el => getComputedStyle(el).strokeDasharray), '5px, 5px');
+    assert.match(await page.locator('#issue-i25 .card-dependencies').innerText(), /Blocked/);
+    if (process.env.LDM_SCREENSHOTS) await page.locator('#workspace').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, `selection-focus-${width}.png`)});
+  }
 });

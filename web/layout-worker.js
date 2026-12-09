@@ -1,7 +1,9 @@
 // The only layout dependency is embedded by Go and loaded from this origin.
 importScripts("./vendor/dagre-1.1.8.min.js");
 
-const gap = 24, margin = 24;
+// Reserve room for relationship labels and focus rings even when unselected.
+// Selection decorates existing geometry; it must never require a new layout.
+const gap = 24, rowGap = 40, margin = 32;
 const progress = {done: 0, canceled: 1, review: 2, in_progress: 3};
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const priority = node => progress[node.displayStatus] ?? 4;
@@ -84,7 +86,7 @@ function pack(blocks, width) {
         if (segment.end > end) next.push({...segment, x: end});
       }
     }
-    next.push({x, end, y: y + block.height + gap});
+    next.push({x, end, y: y + block.height + rowGap});
     next.sort((a, b) => a.x - b.x);
     skyline = [];
     for (const segment of next) {
@@ -100,7 +102,7 @@ function compact(blocks, viewport) {
   const available = {width: Math.max(1, viewport.width - 32), height: Math.max(1, viewport.height - 32)};
   const ratio = available.width / available.height;
   const widest = Math.max(...blocks.map(block => block.width));
-  const area = blocks.reduce((sum, block) => sum + (block.width + gap) * (block.height + gap), 0);
+  const area = blocks.reduce((sum, block) => sum + (block.width + gap) * (block.height + rowGap), 0);
   const ideal = Math.sqrt(area * ratio);
   const widths = new Set([widest, Math.max(widest, available.width - margin * 2)]);
   // Include exact grid widths (no rounding past a column boundary), plus a
