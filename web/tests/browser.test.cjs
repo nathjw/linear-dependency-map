@@ -376,6 +376,28 @@ test('automatic reference layout preserves arrows, text, direct-neighbour hover/
   if (process.env.LDM_SCREENSHOTS) await page.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'reference.png')});
 });
 
+test('keyboard focus controls edge highlights until the pointer moves again', async t => {
+  const page = await open(t, 'reference'); await laidOut(page);
+  const expected = fixtureData('reference').cases[0].expected;
+  const assertIncoming = async id => assert.deepEqual(
+    await page.locator('.edge[data-highlight=incoming]').evaluateAll(edges => edges.map(e => e.dataset.edgeId).sort()),
+    expected.edges.filter(e => e.target === id).map(e => e.id).sort());
+  await page.locator('#issue-i14').focus();
+  await page.locator('#issue-i16').hover();
+  await assertIncoming('i16');
+  // Change focus while leaving the pointer parked on another visible card.
+  await page.locator('#map').focus();
+  await page.locator('#issue-i14').focus();
+  await assertIncoming('i14');
+  // Panning beneath a stationary pointer can also generate boundary events.
+  await page.locator('#issue-i16').dispatchEvent('pointerenter', {pointerType:'mouse'});
+  await assertIncoming('i14');
+  await page.locator('#issue-i16').hover();
+  await assertIncoming('i16');
+  await page.mouse.move(0,0);
+  await assertIncoming('i14');
+});
+
 test('real mouse click after Fit keeps the card stationary until activation; Tab still reveals cards', async t => {
   const page = await open(t, 'reference'); await laidOut(page);
   await page.locator('#fit-map').click();

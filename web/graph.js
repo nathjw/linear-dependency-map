@@ -334,7 +334,11 @@ class DependencyMap {
       card.type = "button"; card.id = `issue-${node.id}`; card.dataset.issueId = node.id;
       card.style.left = `${position.x - position.width / 2}px`; card.style.top = `${position.y - position.height / 2}px`;
       card.style.width = `${position.width}px`; card.style.height = `${position.height}px`;
-      card.addEventListener("pointerenter", event => { if (event.pointerType !== "touch") { this.hovered = node.id; this.highlight(); } });
+      // Layout and keyboard panning can move cards beneath a stationary pointer.
+      // Only actual pointer movement should replace keyboard focus highlights.
+      card.addEventListener("pointermove", event => {
+        if (event.pointerType !== "touch" && this.hovered !== node.id) { this.hovered = node.id; this.highlight(); }
+      });
       card.addEventListener("pointerleave", () => { this.hovered = null; this.highlight(); });
       let pointerFocus = false;
       card.addEventListener("pointerdown", event => {
@@ -347,6 +351,7 @@ class DependencyMap {
         finally { pointerFocus = false; }
       });
       card.addEventListener("focus", () => {
+        this.hovered = null;
         this.focused = node.id;
         if (!pointerFocus) this.ensureVisible(node.id);
         this.highlight();
