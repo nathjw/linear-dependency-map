@@ -1,68 +1,408 @@
-"use strict";
-// F0 preview only: recorded coordinates and outputs, no graph algorithm.
+import { renderPreview } from "./preview.js";
+
+const VERSION = "ldm.v1";
 const $ = (id) => document.getElementById(id);
-const ns = "http://www.w3.org/2000/svg";
-const svgElement = (name, attrs) => {
-  const el = document.createElementNS(ns, name);
-  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
-  return el;
+const copy = (value) => structuredClone(value);
+const emptyMilestones = () => ({mode: "explicit", ids: [], includeNoMilestone: false});
+const allMilestones = () => ({mode: "all", ids: [], includeNoMilestone: true});
+const state = {
+  teams: [], projects: [], milestones: [], teamId: "", projectId: "", milestoneSelection: emptyMilestones(),
+  teamsReady: false, projectsReady: false, milestonesReady: false, selection: null,
+  snapshot: null, pinnedIssueId: null, query: "", matchingIds: [],
+  phase: "loading", pending: "startup", message: "Loading teams and saved preferences…",
+  error: "", stale: false, selectorWarnings: {}, restoreNotice: "", preferenceNotice: "",
+  identity: null, source: "", demo: null,
 };
-async function json(url, options) {
-  const response = await fetch(url, options);
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.error?.message || "Unable to load fixture.");
-  return body;
+let generation = 0, active = null, retry = null, preferences = null;
+let queuedSave, saving = false, saveRevision = 0, returnFocus = null;
+const listeners = new Set();
+
+function textElement(tag, text, className) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (className) el.className = className;
+  return el;
 }
-function render(map, positions) {
-  const edges = $("edges"), nodes = $("nodes");
-  edges.replaceChildren(); nodes.replaceChildren();
-  const width = Math.max(720, ...Object.values(positions).map(p => p.x + 190));
-  const height = Math.max(160, ...Object.values(positions).map(p => p.y + 100));
-  $("graph").style.width = `${width}px`; $("graph").style.height = `${height}px`;
-  edges.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  const defs = svgElement("defs", {});
-  const marker = svgElement("marker", {id:"arrow", viewBox:"0 0 10 10", refX:"9", refY:"5", markerWidth:"6", markerHeight:"6", orient:"auto-start-reverse"});
-  marker.append(svgElement("path", {d:"M 0 0 L 10 5 L 0 10 z", class:"arrow"}));
-  defs.append(marker); edges.append(defs);
-  for (const edge of map.edges) {
-    const a = positions[edge.source], b = positions[edge.target];
-    if (!a || !b) continue;
-    const x1 = a.x + 78, y1 = a.y + 66, x2 = b.x + 78, y2 = b.y;
-    const bend = Math.max(30, Math.abs(y2-y1)/2);
-    edges.append(svgElement("path", {d:`M ${x1} ${y1} C ${x1} ${y1+bend}, ${x2} ${y2-bend}, ${x2} ${y2}`, class:"edge", "marker-end":"url(#arrow)"}));
-  }
-  const chain = new Set(map.longestChain.nodeIds);
-  for (const node of map.nodes) {
-    const p = positions[node.id]; if (!p) continue;
-    const card = document.createElement("div");
-    card.className = `card ${node.displayStatus} ${node.scope}${chain.has(node.id) ? " chain" : ""}`;
-    card.style.left = `${p.x}px`; card.style.top = `${p.y}px`;
-    const identifier = document.createElement("strong");
-    identifier.textContent = node.issue?.identifier || "Unavailable issue";
-    const title = document.createElement("span"); title.className = "title";
-    title.textContent = node.issue?.title || "Known endpoint cannot be read";
-    card.title = `${title.textContent}\n${node.issue?.state.name || "Unavailable"} · ${node.readiness.status}`;
-    card.append(identifier,title);
-    if (node.scope !== "primary") { const scope = document.createElement("small"); scope.textContent = node.scope; card.append(scope); }
-    nodes.append(card);
-  }
-  $("summary").textContent = `${map.counts.primary} selected · ${map.counts.context} context · ${map.counts.unavailable} unavailable · ${map.edges.length} edges`;
-  const complete = Object.values(map.meta.completeness).every(Boolean);
-  $("warning").textContent = [!complete ? "Partial data — some dependency evidence is missing." : "", map.meta.stale ? "Stale — showing the last successful snapshot." : "", ...map.meta.warnings.map(w => w.message), map.longestChain.status === "disabled" ? `Longest dependency chain disabled: ${map.longestChain.reason}.` : ""].filter(Boolean).join("\n");
-  $("metadata").textContent = `${map.meta.contractVersion} · Fixture timestamp ${map.meta.fetchedAt} · ${complete ? "Complete within fixture visibility" : "Incomplete"} · Demonstration only`;
+function selectionKey(selection) {
+  if (!selection) return "";
+  const m = selection.milestones;
+  return JSON.stringify([selection.teamId, selection.projectId, m.mode, [...m.ids].sort(), m.includeNoMilestone]);
 }
-async function start() {
-  const demo = await json("/api/v1/demo");
-  $("description").textContent = `${demo.name}: ${demo.description}`;
-  for (const c of demo.cases) { const option = document.createElement("option"); option.textContent = c.name; $("case").append(option); }
-  let generation = 0;
-  const load = async () => {
-    const current = ++generation, c = demo.cases[$("case").selectedIndex];
+function selectedScope() {
+  const m = state.milestoneSelection;
+  if (!state.teamId || !state.projectId || !state.milestonesReady ||
+      (m.mode !== "all" && !m.ids.length && !m.includeNoMilestone)) return null;
+  return {teamId: state.teamId, projectId: state.projectId, milestones: copy(m)};
+}
+function emit() {
+  state.selection = selectedScope();
+  const q = state.query.trim().toLocaleLowerCase();
+  state.matchingIds = (state.snapshot?.nodes || []).filter(n => !q ||
+    `${n.issue?.identifier || "Unavailable issue"} ${n.issue?.title || ""}`.toLocaleLowerCase().includes(q)).map(n => n.id);
+  render();
+  for (const listener of listeners) listener(copy(state));
+}
+function begin(pending, message, clear = false) {
+  active?.controller.abort();
+  const job = {id: ++generation, controller: new AbortController()};
+  active = job;
+  state.pending = pending; state.phase = "loading"; state.message = message; state.error = "";
+  if (clear) { state.snapshot = null; state.pinnedIssueId = null; state.stale = false; }
+  emit();
+  return job;
+}
+const current = (job) => job.id === generation;
+function finish(job, message = "") {
+  if (!current(job)) return;
+  active = null; state.pending = ""; state.phase = "ready"; state.message = message; emit();
+}
+function fail(job, error) {
+  if (!current(job)) return;
+  active = null; state.pending = ""; state.phase = "error"; state.error = error.message;
+  state.message = ""; state.stale = Boolean(state.snapshot); emit();
+}
+function cancel() {
+  if (!active) return;
+  active.controller.abort(); active = null; generation++;
+  state.pending = ""; state.phase = "cancelled"; state.error = "";
+  state.message = state.snapshot ? "Refresh cancelled; showing the previous snapshot." : "Loading cancelled. Retry when ready.";
+  state.stale = Boolean(state.snapshot); emit(); $("retry").focus();
+}
+async function json(path, {signal, method = "GET", body, optional = false} = {}) {
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/${path}`, {signal, method, credentials: "same-origin",
+      ...(body === undefined ? {} : {headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})});
+    if (optional && response.status === 404) return null;
+    data = await response.json();
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    throw new Error("Unable to reach the local server. Check that ldm serve is running and retry.");
+  }
+  if (!response.ok) throw new Error(data?.contractVersion === VERSION && data.error?.message || "Unable to load application data.");
+  if (!optional && (data.meta?.contractVersion || data.contractVersion) !== VERSION) {
+    throw new Error("Unsupported API contract. Restart with a matching application version.");
+  }
+  return data;
+}
+function metaWarnings(meta) {
+  const messages = [];
+  if (meta.stale) messages.push("Stale data — showing an earlier snapshot.");
+  if (!Object.values(meta.completeness).every(Boolean)) messages.push("Partial data — some issues or dependency evidence may be missing.");
+  messages.push(...meta.warnings.map(w => w.message));
+  return messages;
+}
+function catalogMeta(key, meta) {
+  state.selectorWarnings[key] = metaWarnings(meta);
+  state.source = meta.source;
+}
+
+// Save whole allowlisted preferences, retaining the review mapping. Serial writes
+// prevent an older request from overwriting a newer selection on the server.
+function remember(selection) {
+  if (!preferences) return;
+  queuedSave = {revision: ++saveRevision, value: {...copy(preferences), selection: copy(selection)}};
+  void flushPreferences();
+}
+async function flushPreferences() {
+  if (saving) return;
+  saving = true;
+  while (queuedSave) {
+    const item = queuedSave; queuedSave = undefined;
     try {
-      const map = await json("/api/v1/map", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({selection:c.selection,refresh:false})});
-      if (current === generation) render(map,c.positions);
-    } catch (error) { if (current === generation) $("warning").textContent = error.message; }
-  };
-  $("case").addEventListener("change",load); await load();
+      await json("preferences", {method: "PUT", body: item.value});
+      if (item.revision === saveRevision) state.preferenceNotice = "";
+    } catch {
+      if (item.revision === saveRevision) state.preferenceNotice = "Could not remember this scope. Your current selection still works; change the scope to retry saving.";
+    }
+    emit();
+  }
+  saving = false;
 }
-start().catch(error => { $("warning").textContent = error.message; });
+function resetProject() {
+  state.projectId = ""; state.projects = []; state.projectsReady = false;
+  resetMilestones(); delete state.selectorWarnings.projects;
+}
+function resetMilestones() {
+  state.milestones = []; state.milestonesReady = false; state.milestoneSelection = emptyMilestones();
+  delete state.selectorWarnings.milestones;
+}
+async function loadProjects(job, saved) {
+  state.pending = "projects"; state.message = "Loading projects…"; emit();
+  const result = await json(`projects?teamId=${encodeURIComponent(state.teamId)}`, {signal: job.controller.signal});
+  if (!current(job)) return;
+  state.projects = result.data.filter(p => p.teamIds.includes(state.teamId)); state.projectsReady = true;
+  catalogMeta("projects", result.meta);
+  if (saved) {
+    if (!state.projects.some(p => p.id === saved.projectId)) {
+      state.restoreNotice = "Your saved project is deleted or inaccessible for this team. Choose a project.";
+      remember(null);
+    } else {
+      state.projectId = saved.projectId;
+      await loadMilestones(job, saved.milestones);
+      return;
+    }
+  }
+  finish(job);
+}
+async function loadMilestones(job, saved) {
+  state.pending = "milestones"; state.message = "Loading milestones…"; emit();
+  const result = await json(`milestones?projectId=${encodeURIComponent(state.projectId)}`, {signal: job.controller.signal});
+  if (!current(job)) return;
+  state.milestones = result.data.filter(m => m.projectId === state.projectId); state.milestonesReady = true;
+  catalogMeta("milestones", result.meta);
+  if (saved) {
+    const valid = saved.mode === "all" || (saved.mode === "explicit" &&
+      saved.ids.every(id => state.milestones.some(m => m.id === id)) && (saved.ids.length || saved.includeNoMilestone));
+    if (valid) {
+      state.milestoneSelection = saved.mode === "all" ? allMilestones() : copy(saved);
+      remember(selectedScope());
+      await loadMap(false);
+      return;
+    }
+    state.restoreNotice = "Saved milestones are deleted or inaccessible. Choose a milestone scope before loading issues.";
+    remember(null);
+  }
+  finish(job);
+}
+async function initialize() {
+  state.teamId = ""; state.teams = []; state.teamsReady = false; resetProject();
+  state.restoreNotice = ""; state.selectorWarnings = {}; preferences = null;
+  retry = initialize;
+  const job = begin("startup", "Loading teams and saved preferences…", true);
+  const options = {signal: job.controller.signal};
+  const [teams, prefs, identity] = await Promise.allSettled([
+    json("teams", options), json("preferences", options), json("identity", options),
+  ]);
+  if (!current(job)) return;
+  if (teams.status === "rejected") { fail(job, teams.reason); return; }
+  state.teams = teams.value.data; state.teamsReady = true; catalogMeta("teams", teams.value.meta);
+  if (identity.status === "fulfilled") {
+    state.identity = identity.value.data; catalogMeta("identity", identity.value.meta);
+  } else {
+    state.identity = null; state.selectorWarnings.identity = ["Workspace identity is unavailable."];
+  }
+  if (prefs.status === "fulfilled") {
+    preferences = prefs.value; state.preferenceNotice = "";
+  } else {
+    state.preferenceNotice = "Saved preferences could not be read. Scope changes will not be saved until you reload, to preserve your settings.";
+  }
+  const saved = preferences?.selection;
+  if (!saved) { finish(job); return; }
+  if (!state.teams.some(t => t.id === saved.teamId)) {
+    state.restoreNotice = "Your saved team is deleted or inaccessible. Choose an available team.";
+    remember(null); finish(job); return;
+  }
+  state.teamId = saved.teamId;
+  // A retry validates the saved scope from the start; newer user changes replace it.
+  try { await loadProjects(job, saved); } catch (error) { fail(job, error); }
+}
+async function changeTeam(teamId) {
+  state.teamId = teamId; resetProject(); state.restoreNotice = ""; remember(null);
+  retry = () => changeTeam(state.teamId);
+  const job = begin("projects", "Loading projects…", true);
+  if (!teamId) { finish(job); return; }
+  try { await loadProjects(job); } catch (error) { fail(job, error); }
+}
+async function changeProject(projectId) {
+  state.projectId = projectId; resetMilestones(); state.restoreNotice = ""; remember(null);
+  retry = () => changeProject(state.projectId);
+  const job = begin("milestones", "Loading milestones…", true);
+  if (!projectId) { finish(job); return; }
+  try { await loadMilestones(job); } catch (error) { fail(job, error); }
+}
+function changeMilestone(kind, id, checked) {
+  const previous = state.milestoneSelection;
+  if (kind === "all") {
+    state.milestoneSelection = checked ? allMilestones() : emptyMilestones();
+  } else {
+    const next = previous.mode === "all" ? emptyMilestones() : copy(previous);
+    if (kind === "none") next.includeNoMilestone = checked;
+    else next.ids = [...new Set(checked ? [...next.ids, id] : next.ids.filter(value => value !== id))].sort();
+    state.milestoneSelection = next;
+  }
+  state.restoreNotice = ""; remember(selectedScope());
+  void loadMap(false);
+}
+async function loadMap(refresh = true) {
+  const selection = selectedScope();
+  retry = () => loadMap(true);
+  const job = begin("map", refresh ? "Refreshing issues…" : "Loading issues…",
+    selectionKey(selection) !== selectionKey(state.snapshot?.selection));
+  if (!selection) { finish(job); return; }
+  try {
+    const snapshot = await json("map", {signal: job.controller.signal, method: "POST", body: {selection, refresh}});
+    if (!current(job)) return;
+    if (selectionKey(snapshot.selection) !== selectionKey(selection)) throw new Error("The server returned a different scope. Retry your selection.");
+    state.snapshot = snapshot; state.stale = snapshot.meta.stale; state.source = snapshot.meta.source;
+    if (!snapshot.nodes.some(n => n.id === state.pinnedIssueId)) state.pinnedIssueId = null;
+    finish(job, refresh ? "Refresh finished." : "");
+  } catch (error) { fail(job, error); }
+}
+
+function selectIssue(id, {focusDetails = true} = {}) {
+  if (!state.snapshot?.nodes.some(n => n.id === id)) return false;
+  if (!$("details").contains(document.activeElement)) returnFocus = document.activeElement;
+  state.pinnedIssueId = id; emit();
+  if (focusDetails) $("detail-title").focus();
+  return true;
+}
+function clearPinnedIssue() {
+  if (!state.pinnedIssueId) return;
+  const id = state.pinnedIssueId; state.pinnedIssueId = null; emit();
+  const card = document.getElementById(`issue-${id}`);
+  (returnFocus?.isConnected ? returnFocus : card || $("search")).focus();
+}
+function setSearch(query) { state.query = String(query); emit(); }
+
+// C2 consumes copies of this state and owns #map through its renderer. No host
+// callbacks, credentials, framework or browser persistence are involved.
+window.ldm = Object.freeze({
+  getState: () => copy(state),
+  subscribe(listener) { listeners.add(listener); listener(copy(state)); return () => listeners.delete(listener); },
+  selectIssue, clearPinnedIssue, setSearch, refresh: () => loadMap(true), cancel,
+});
+
+const optionKeys = new Map();
+function renderSelect(id, items, value, disabled, placeholder) {
+  const key = JSON.stringify(items);
+  if (optionKeys.get(id) !== key) {
+    const options = [new Option(placeholder, ""), ...items.map(item => new Option(item.name, item.id))];
+    $(id).replaceChildren(...options); optionKeys.set(id, key);
+  }
+  $(id).value = value; $(id).disabled = disabled;
+}
+let milestoneKey = "";
+function renderMilestones() {
+  const key = JSON.stringify(state.milestones);
+  if (key !== milestoneKey) {
+    milestoneKey = key;
+    const choices = [{kind: "all", name: "All (*)"}, ...state.milestones.map(m => ({kind: "id", ...m})), {kind: "none", name: "No milestone"}];
+    $("milestone-options").replaceChildren(...choices.map(choice => {
+      const label = document.createElement("label"), input = document.createElement("input");
+      input.type = "checkbox"; input.dataset.kind = choice.kind; input.dataset.id = choice.id || "";
+      label.append(input, document.createTextNode(choice.name)); return label;
+    }));
+  }
+  $("milestones").disabled = !state.milestonesReady;
+  for (const input of $("milestone-options").querySelectorAll("input")) {
+    const m = state.milestoneSelection;
+    input.checked = input.dataset.kind === "all" ? m.mode === "all" : m.mode === "explicit" &&
+      (input.dataset.kind === "none" ? m.includeNoMilestone : m.ids.includes(input.dataset.id));
+  }
+}
+function scopePrompt() {
+  if (!state.teamsReady) return "Choose a scope to explore issues.";
+  if (!state.teams.length) return "No accessible teams were found.";
+  if (!state.teamId) return "Choose a team to begin.";
+  if (state.projectsReady && !state.projects.length) return "No accessible projects were found for this team.";
+  if (!state.projectId) return "Choose a project for this team.";
+  if (!state.selection) return "Choose one or more milestones, All (*), or No milestone to load issues.";
+  if (state.snapshot?.nodes.length === 0) return "No issues match this scope.";
+  return "";
+}
+function readableTime(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Unknown time" : date.toLocaleString(undefined, {dateStyle: "medium", timeStyle: "medium"});
+}
+function render() {
+  renderSelect("team", state.teams, state.teamId, !state.teamsReady, "Choose a team");
+  renderSelect("project", state.projects, state.projectId, !state.projectsReady, "Choose a project");
+  renderMilestones();
+  $("identity").textContent = state.identity ? `${state.identity.workspace.name} · ${state.identity.user.name}` : "Workspace identity unavailable";
+  $("source").hidden = state.source !== "fixture";
+  $("preference-notice").textContent = state.preferenceNotice;
+  $("restore-notice").textContent = state.restoreNotice;
+  $("refresh").disabled = !state.selection || state.phase === "loading";
+  $("cancel").hidden = state.phase !== "loading";
+  $("retry").hidden = !retry || !["error", "cancelled"].includes(state.phase);
+  $("search").disabled = !state.snapshot; $("search").value = state.query;
+  $("map").setAttribute("aria-busy", String(state.phase === "loading"));
+  $("status").textContent = state.error || state.message || scopePrompt();
+  $("status").className = state.error ? "notice" : "";
+  const meta = state.snapshot?.meta;
+  $("last-success").textContent = meta ? `Last complete success: ${meta.lastSuccessfulAt ? readableTime(meta.lastSuccessfulAt) : "none yet"} · Data fetched: ${readableTime(meta.fetchedAt)}` : "";
+  const warnings = [...Object.values(state.selectorWarnings).flat(), ...(meta ? metaWarnings(meta) : [])];
+  if (state.stale && !meta?.stale) warnings.push("Stale data — refresh did not finish; showing the previous snapshot for this scope.");
+  if (state.snapshot?.longestChain.status === "disabled") warnings.push(`Longest dependency chain unavailable: ${state.snapshot.longestChain.reason}.`);
+  $("warnings").replaceChildren(...[...new Set(warnings)].map(message => textElement("p", message)));
+  const counts = state.snapshot?.counts;
+  $("summary").textContent = counts ? `${counts.primary} selected · ${counts.context} context · ${counts.unavailable} unavailable` : "";
+  $("search-summary").textContent = state.query && state.snapshot ? `${state.matchingIds.length} search matches (including context)` : "";
+  renderPreview($("map"), state, selectIssue, scopePrompt());
+  renderDetails();
+}
+function safeLinearURL(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname === "linear.app" && !url.port && !url.username && !url.password ? url.href : null;
+  } catch { return null; }
+}
+const readinessLabels = {clear: "Dependency-clear", blocked: "Blocked", attention: "Needs attention", unknown: "Unknown", not_applicable: "Not assessed"};
+const reasonLabels = {incomplete_data: "Dependency evidence is incomplete", unknown_state: "Unknown workflow state", canceled_blocker: "Cancelled prerequisite needs attention", unknown_blocker: "Prerequisite has an unknown state", unavailable_blocker: "Prerequisite is unavailable"};
+let detailSnapshot, detailId, detailStale;
+function renderDetails() {
+  const node = state.snapshot?.nodes.find(n => n.id === state.pinnedIssueId);
+  $("details").hidden = !node;
+  $("workspace").classList.toggle("has-details", Boolean(node));
+  if (!node) { detailId = null; return; }
+  if (detailSnapshot === state.snapshot && detailId === node.id && detailStale === state.stale) return;
+  detailSnapshot = state.snapshot; detailId = node.id; detailStale = state.stale;
+  const focused = $("detail-content").contains(document.activeElement);
+  const issue = node.issue, content = $("detail-content");
+  const heading = textElement("h2", issue?.title || "Unavailable issue");
+  heading.id = "detail-title"; heading.tabIndex = -1;
+  content.replaceChildren(textElement("p", issue?.identifier || "Known dependency endpoint", "eyebrow"), heading);
+  if (node.scope !== "primary") {
+    content.append(textElement("p", node.scope === "unavailable" ?
+      `Unavailable endpoint (${node.unavailableReason || "unknown reason"}). Its title, status and other details cannot be confirmed.` :
+      `External context · ${node.contextReasons.join(", ") || "outside the selected scope"}. This issue's own dependencies have not been fully loaded.`, "notice"));
+  }
+  if (state.stale || !Object.values(state.snapshot.meta.completeness).every(Boolean)) content.append(textElement("p", "This snapshot is stale or partial. Dependencies and status may be missing or out of date.", "notice"));
+  if (issue) {
+    const fields = document.createElement("dl");
+    const milestone = issue.milestoneId === null ? "No milestone" : state.milestones.find(m => m.id === issue.milestoneId)?.name || `Name unavailable (${issue.milestoneId})`;
+    for (const [label, value] of [["Status", `${issue.state.name} (${issue.state.type})`], ["Assignee", issue.assignee?.name || "Unassigned"], ["Milestone", milestone], ["Readiness", readinessLabels[node.readiness.status] || node.readiness.status]]) {
+      fields.append(textElement("dt", label), textElement("dd", value));
+    }
+    content.append(fields);
+    for (const reason of node.readiness.reasons) content.append(textElement("p", reasonLabels[reason] || reason, "notice"));
+    const href = safeLinearURL(issue.url);
+    if (href) {
+      const link = textElement("a", "Open in Linear ↗", "linear-link");
+      link.href = href; link.target = "_blank"; link.rel = "noopener noreferrer"; content.append(link);
+    } else content.append(textElement("p", "A safe Linear link is unavailable.", "hint"));
+  }
+  const uncertain = node.scope !== "primary" || state.stale || !Object.values(state.snapshot.meta.completeness).every(Boolean);
+  for (const [title, direction] of [["Direct blockers", "incoming"], ["Directly unblocked issues", "outgoing"]]) {
+    content.append(textElement("h3", title));
+    const ids = [...new Set(state.snapshot.edges.filter(e => direction === "incoming" ? e.target === node.id : e.source === node.id).map(e => direction === "incoming" ? e.source : e.target))];
+    if (!ids.length) content.append(textElement("p", uncertain ? "None recorded in the available data; this does not confirm there are none." : "None recorded within API visibility.", "hint"));
+    const list = document.createElement("ul"); list.className = "relations";
+    for (const id of ids) {
+      const neighbor = state.snapshot.nodes.find(n => n.id === id);
+      const li = document.createElement("li"), button = document.createElement("button");
+      button.type = "button";
+      button.append(textElement("strong", neighbor?.issue?.identifier || "Unavailable issue"),
+        textElement("span", neighbor?.issue?.title || "Known endpoint cannot be read"),
+        textElement("small", `${neighbor?.issue?.state.name || "Status unknown"} · ${neighbor?.scope || "unavailable"}`));
+      button.disabled = !neighbor; button.addEventListener("click", () => selectIssue(id)); li.append(button); list.append(li);
+    }
+    content.append(list);
+  }
+  content.append(textElement("p", "Arrows mean blocker → blocked issue. “Unblocked” describes the relation, not a guarantee that an issue is ready to start.", "hint"));
+  if (focused) heading.focus();
+}
+
+$("team").addEventListener("change", e => void changeTeam(e.target.value));
+$("project").addEventListener("change", e => void changeProject(e.target.value));
+$("milestone-options").addEventListener("change", e => changeMilestone(e.target.dataset.kind, e.target.dataset.id, e.target.checked));
+$("search").addEventListener("input", e => setSearch(e.target.value));
+$("refresh").addEventListener("click", () => void loadMap(true));
+$("cancel").addEventListener("click", cancel);
+$("retry").addEventListener("click", () => void retry?.());
+$("close-details").addEventListener("click", clearPinnedIssue);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && state.pinnedIssueId) { e.preventDefault(); clearPinnedIssue(); } });
+void initialize();
+// Optional hints only: live assembly has no demo route. Its failure cannot block scope loading.
+void json("demo", {optional: true}).then(demo => { state.demo = demo; emit(); }).catch(() => {});

@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "description": "Development-only Chromium acceptance tests; no frontend runtime",
+  "scripts": {"test": "node --test browser.test.cjs"},
+  "devDependencies": {"playwright": "1.65.1"}
+}
