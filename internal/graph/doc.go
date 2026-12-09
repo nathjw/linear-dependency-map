@@ -1,4 +1,4 @@
-// Package graph is owned by Lane 2 (B1/B2). Implement contract.Builder and
-// contract.Analyzer against ldm.v1 and ldm.fixture.v1. F0 deliberately supplies
-// no production graph algorithm; fixture expected outputs are recorded evidence.
+// Package graph constructs the scoped dependency model against ldm.v1.
+// Builder performs no I/O and leaves readiness and display analysis to B2's
+// contract.Analyzer. Fixture expected outputs remain independent test oracles.
 package graph
