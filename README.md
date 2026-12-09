@@ -52,7 +52,8 @@ Restart after `ldm auth set` or `ldm auth clear`; clear removes local credential
 not the key in Linear. Credentials are AES-256-GCM encrypted in
 `~/.ldm/credentials.enc`, with the encryption key in the OS keyring.
 
-Choose Team → Project → Milestones. Team and project both filter primary issues;
+Choose Team → Project → Milestones, then **Load issues**. Type to filter the
+project list; projects are grouped by status. Team and project both filter primary issues;
 All (*) includes no-milestone issues. Arrows mean blocker → blocked issue.
 Direct external neighbours are context. Stale/partial warnings must be retained;
 the longest chain describes structural depth, not time-based scheduling.

@@ -66,11 +66,14 @@ async function open(t, scenario) {
   await ready(page);
   assert.equal(await page.locator('#source').isHidden(), true);
   assert.equal(await page.evaluate(() => window.ldm.getState().demo), null);
-  await page.locator('#team').selectOption('team-a'); await ready(page);
-  await page.locator('#project').selectOption('project-a'); await ready(page);
-  await page.getByLabel('All (*)', {exact: true}).check(); await laidOut(page);
+  await choose(page, 'team', 'team-a'); await ready(page);
+  await choose(page, 'project', 'project-a'); await ready(page);
+  await check(page, 'All (*)'); await laidOut(page);
   return page;
 }
+const expandFilters = async page => { if (await page.locator('#scope-fields').isHidden()) await page.locator('#scope-toggle').click(); };
+const check = async (page, name) => { await expandFilters(page); await page.getByLabel(name, {exact: true}).check(); await page.locator('#load').click(); };
+const choose = async (page, id, value) => { await expandFilters(page); await page.locator(`#${id}`).selectOption(value); };
 const ready = page => page.waitForFunction(() => window.ldm?.getState().phase === 'ready');
 const laidOut = page => page.waitForFunction(() => window.ldm?.getState().phase === 'ready' && document.getElementById('map').dataset.layoutState === 'ready');
 const primary = page => page.evaluate(() => window.ldm.getState().snapshot.nodes.filter(n => n.scope === 'primary').map(n => n.id));
@@ -104,20 +107,20 @@ test('assembled authenticated services render real analysis, direct details, ref
 test('assembled loader applies All, milestone OR, No milestone and strict team scope', async t => {
   const page = await open(t, 'no-milestone');
   assert.deepEqual(await primary(page), ['a', 'b', 'n']);
-  await page.getByLabel('Foundation', {exact: true}).check(); await waitPrimary(page, ['a']);
-  await page.getByLabel('Delivery', {exact: true}).check(); await waitPrimary(page, ['a', 'b']);
-  await page.getByLabel('All (*)', {exact: true}).check(); await waitPrimary(page, ['a', 'b', 'n']);
-  await page.getByLabel('No milestone', {exact: true}).check(); await waitPrimary(page, ['n']);
-  await page.getByLabel('Foundation', {exact: true}).check(); await waitPrimary(page, ['a', 'n']);
-  await page.locator('#team').selectOption('team-b'); await ready(page);
+  await check(page, 'Foundation'); await waitPrimary(page, ['a']);
+  await check(page, 'Delivery'); await waitPrimary(page, ['a', 'b']);
+  await check(page, 'All (*)'); await waitPrimary(page, ['a', 'b', 'n']);
+  await check(page, 'No milestone'); await waitPrimary(page, ['n']);
+  await check(page, 'Foundation'); await waitPrimary(page, ['a', 'n']);
+  await choose(page, 'team', 'team-b'); await ready(page);
   assert.equal(await page.locator('.card').count(), 0);
-  await page.locator('#project').selectOption('project-a'); await ready(page);
-  await page.getByLabel('All (*)', {exact: true}).check(); await waitPrimary(page, ['other-team']);
+  await choose(page, 'project', 'project-a'); await ready(page);
+  await check(page, 'All (*)'); await waitPrimary(page, ['other-team']);
 });
 
 test('assembled external and unavailable blockers remain labelled and disable incomplete chains', async t => {
   const page = await open(t, 'external-unreadable'), expected = fixture('external-unreadable').cases[0].expected;
-  await page.getByLabel('Foundation', {exact: true}).check(); await laidOut(page);
+  await check(page, 'Foundation'); await laidOut(page);
   const snapshot = await page.evaluate(() => window.ldm.getState().snapshot);
   assert.deepEqual(snapshot.nodes, expected.nodes);
   assert.deepEqual(snapshot.edges, expected.edges);
@@ -131,7 +134,7 @@ test('assembled external and unavailable blockers remain labelled and disable in
 test('assembled cycle analysis reaches the renderer without reversing edges', async t => {
   const page = await open(t, 'cycles'), expected = fixture('cycles').cases[0].expected;
   assert.equal(await page.locator('#chain-toggle').isDisabled(), true);
-  assert.match(await page.locator('#chain-reason').innerText(), /cycles/);
+  assert.match(await page.locator('#chain-reason').textContent(), /cycles/);
   const arrows = await page.locator('.edge').evaluateAll(edges => edges.map(e => `${e.dataset.source}->${e.dataset.target}`).sort());
   assert.deepEqual(arrows, expected.edges.map(e => `${e.source}->${e.target}`).sort());
 });
@@ -145,4 +148,19 @@ test('browser teardown closes idle connections before stopping the server', asyn
   page.context().once('close', () => idle.destroy());
   t.after(() => idle.destroy());
   await once(idle, 'connect');
+});
+
+test('incremental milestone loading fetches only missing issues and caches subsequent toggles', async t => {
+  const page = await open(t, 'no-milestone');
+  await check(page, 'Foundation'); await waitPrimary(page, ['a']);
+  await page.locator('#refresh').click(); await laidOut(page); // Begin a fresh cache with m1 only.
+  const scopes = [];
+  page.on('request', request => { if (request.url().endsWith('/map')) scopes.push(request.postDataJSON().selection); });
+  await check(page, 'Delivery'); await waitPrimary(page, ['a','b']);
+  assert.equal(scopes.length,1);
+  assert.deepEqual(scopes[0].milestones, {mode:'explicit',ids:['m2'],includeNoMilestone:false});
+  await expandFilters(page); await page.getByLabel('Delivery',{exact:true}).uncheck(); await page.locator('#load').click();
+  await waitPrimary(page,['a']);
+  await check(page,'Delivery'); await waitPrimary(page,['a','b']);
+  assert.equal(scopes.length,1);
 });

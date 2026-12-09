@@ -1,197 +1,174 @@
-/* The reference palette stays in style.css;
-layout and navigation live here. */
-.map-controls,.chain-controls,.layout-feedback{
-  display:flex;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:8px;
-  margin:10px 0;
-  font-size:12px
-}
-.map-controls button,.layout-feedback button{
-  font-size:12px;
-  padding:6px 10px
-}
-.map-controls output{
-  min-width:42px;
-  text-align:center;
-  font-variant-numeric:tabular-nums
-}
-.chain-controls label{
-  display:flex;
-  align-items:center;
-  gap:8px
-}
-.chain-controls input{
-  accent-color:#e4a333
-}
-#cycle-summary:empty{
-  display:none
-}
-.layout-feedback{
-  min-height:30px
-}
-.viewport{
+.viewport {
   position:relative;
   overflow:hidden;
-  height:clamp(400px,68vh,900px);
-  min-height:300px;
-  max-height:none;
-  border:1px solid #444b3b;
-  border-radius:10px;
-  background:#1b1c19;
-  resize:vertical;
+  flex:1;
+  min-width:0;
+  border:1px solid #30363d;
+  border-radius:6px;
+  background:#0d1117;
+  background-image:radial-gradient(#21262d 1px,transparent 1px);
+  background-size:20px 20px;
   touch-action:none;
   cursor:grab;
-  isolation:isolate
+  isolation:isolate;
 }
-.viewport.panning{
+.viewport.panning {
   cursor:grabbing;
-  user-select:none
+  user-select:none;
 }
-.graph{
+.graph {
   position:absolute;
   inset:0 auto auto 0;
   min-height:0;
   transform-origin:0 0;
-  will-change:transform
+  will-change:transform;
 }
-.viewport>p{
+.viewport>p {
   padding:20px;
-  color:#b7b9af
+  color:#8b949e;
 }
-.graph svg{
+.graph svg {
   position:absolute;
   inset:0;
   width:100%;
   height:100%;
   overflow:visible;
-  pointer-events:none
+  pointer-events:none;
 }
-.graph .card{
+.graph .card {
   position:absolute;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:center;
+  text-align:left;
+  white-space:normal;
+  background:#161b22;
+  color:#e6edf3;
   min-height:0;
-  border-radius:9px;
-  padding:7px 9px;
-  box-shadow:0 1px 3px #0004;
+  border:2px solid var(--milestone,#8b949e);
+  border-radius:7px;
+  padding:9px 12px;
+  box-shadow:0 2px 4px #01040966;
   cursor:pointer;
-  transition:opacity .1s
 }
-.graph .card.context{
-  background:color-mix(in srgb,var(--fill) 35%,#1b1c19);
-  color:#ecece3;
-  opacity:.8;
-  border-style:dotted
+.graph .card:hover {
+  background:#21262d;
 }
-.graph .card.dimmed{
-  opacity:.23
+.card strong {
+  font-size:10px;
+  line-height:14px;
+  font-weight:500;
+  color:#8b949e;
 }
-.graph .card.active{
-  opacity:1
+.card .title {
+  font-size:14px;
+  font-weight:600;
+  line-height:18px;
+  margin:4px 0 6px;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  overflow:hidden;
+  overflow-wrap:anywhere;
 }
-.graph .card[aria-pressed=true]{
-  outline:3px solid #fff;
-  outline-offset:3px
+.card .card-status {
+  color:var(--fill);
+  font-size:11px;
+  line-height:14px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
-.graph .card:focus-visible{
-  outline:3px solid #fff;
-  outline-offset:4px
+.card .card-status:before {
+  content:"";
+  display:inline-block;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--fill);
+  margin-right:5px;
 }
-.graph .card.chain{
-  box-shadow:0 0 0 3px #e4a333
+.graph .card.context {
+  border-style:dashed;
 }
-.graph .card.in-cycle{
-  border:2px solid #df9bbd;
-  box-shadow:0 0 0 2px #df9bbd50
+.graph .card.dimmed {
+  opacity:.35;
 }
-.graph .card.search-match strong{
+.graph .card[aria-pressed=true] {
+  outline:3px solid #58a6ff;
+  outline-offset:3px;
+}
+.graph .card:focus-visible {
+  outline:3px solid #e6edf3;
+  outline-offset:4px;
+}
+.graph .card.chain {
+  box-shadow:0 0 0 3px #d29922;
+}
+.graph .card.in-cycle {
+  box-shadow:0 0 0 2px #db61a2;
+}
+.graph .card.search-match .title {
   text-decoration:underline;
-  text-underline-offset:3px
+  text-underline-offset:3px;
 }
-.graph .card.canceled .title{
-  text-decoration:line-through
-}
-.graph .card.unknown{
-  border-style:dashed
-}
-.graph .card.attention{
-  border-width:2px
-}
-.card-badges{
-  font-weight:650;
+.card-badges {
+  font-size:10px;
+  line-height:14px;
+  color:#8b949e;
   margin-top:4px;
-  white-space:normal!important;
-  line-height:1.2
 }
-.graph .edge{
+.graph .edge {
   fill:none;
-  stroke:#888a80;
-  stroke-width:1.25;
-  opacity:.58
+  stroke:#6e7681;
+  stroke-width:1.5;
+  opacity:.7;
 }
-.graph .edge[data-highlight=incoming]{
-  stroke:#e96161;
-  stroke-width:2.4;
-  opacity:1
+.graph .edge[data-highlight=incoming] {
+  stroke:#f85149;
+  stroke-width:2.5;
+  opacity:1;
 }
-.graph .edge[data-highlight=outgoing]{
-  stroke:#8ec66b;
-  stroke-width:2.4;
-  opacity:1
+.graph .edge[data-highlight=outgoing] {
+  stroke:#58a6ff;
+  stroke-width:2.5;
+  opacity:1;
 }
-.graph .edge[data-highlight=chain]{
-  stroke:#e4a333;
-  stroke-width:2;
-  opacity:1
+.graph .edge[data-highlight=chain] {
+  stroke:#d29922;
+  stroke-width:2.5;
+  opacity:1;
 }
-.graph .edge[data-highlight=cycle]{
-  stroke:#df9bbd;
-  stroke-width:2;
-  opacity:1
+.graph .edge[data-highlight=cycle] {
+  stroke:#db61a2;
+  stroke-width:2.5;
+  opacity:1;
 }
-.graph .edge.dimmed{
-  opacity:.1
-}
-.legend .incoming-key:before{
-  background:#e96161;
+.legend .incoming-key:before {
+  background:#f85149;
   height:3px;
-  vertical-align:middle
 }
-.legend .outgoing-key:before{
-  background:#8ec66b;
+.legend .outgoing-key:before {
+  background:#58a6ff;
   height:3px;
-  vertical-align:middle
 }
-.legend .chain-key:before{
+.legend .chain-key:before {
   background:transparent;
-  border:2px solid #e4a333;
-  vertical-align:middle
+  border:2px solid #d29922;
+  border-radius:2px;
 }
-.legend .cycle-key:before{
+.legend .cycle-key:before {
   background:transparent;
-  border:2px solid #df9bbd;
-  vertical-align:middle
+  border:2px solid #db61a2;
+  border-radius:2px;
 }
-.search-empty{
+.search-empty {
   position:absolute;
   top:10px;
   left:10px;
   right:10px;
-  background:#22241ff5;
-  border-radius:8px;
-  pointer-events:none
-}
-@media(prefers-reduced-motion:reduce){
-  .graph .card{
-    transition:none
-  }
-}
-@media(max-width:850px){
-  .viewport{
-    height:60vh;
-    min-height:360px
-  }
-  .map-controls{
-    gap:6px
-  }
+  background:#161b22f5;
+  border-radius:6px;
+  pointer-events:none;
 }

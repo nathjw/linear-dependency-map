@@ -97,6 +97,10 @@ func selectorFixture(t *testing.T, w http.ResponseWriter, r queryRequest) bool {
 		}
 		respond(w, map[string]any{"team": map[string]any{"projects": connectionJSON([]any{map[string]any{"id": id, "name": "Shared project"}}, cursor)}})
 	case strings.Contains(r.Query, "LDMProjectTeams("):
+		if r.Variables["id"] == "gone" {
+			respond(w, map[string]any{"project": map[string]any{"teams": connectionJSON([]any{}, "")}})
+			return true
+		}
 		id, cursor := "other", "membership-page-2"
 		if after != "" {
 			id, cursor = "team", ""

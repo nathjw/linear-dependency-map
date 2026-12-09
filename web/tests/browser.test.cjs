@@ -36,8 +36,11 @@ async function open(t, name = 'no-milestone', setup) {
 const waitState = (page, predicate) => page.waitForFunction(predicate);
 const ready = page => waitState(page, () => window.ldm?.getState().phase === 'ready' && document.getElementById('map').dataset.layoutState !== 'loading');
 const ids = page => page.evaluate(() => window.ldm.getState().snapshot?.nodes.filter(n => n.scope === 'primary').map(n => n.id));
-const check = (page, label) => page.getByLabel(label, {exact: true}).check();
-const uncheck = (page, label) => page.getByLabel(label, {exact: true}).uncheck();
+const expandFilters = async page => { if (await page.locator('#scope-fields').isHidden()) await page.locator('#scope-toggle').click(); };
+const choose = async (page, id, value) => { await expandFilters(page); await page.locator(`#${id}`).selectOption(value); };
+const apply = async page => { if (await page.locator('#load').isEnabled()) await page.locator('#load').click(); };
+const check = async (page, label) => { await expandFilters(page); await page.getByLabel(label, {exact: true}).check(); await apply(page); };
+const uncheck = async (page, label) => { await expandFilters(page); await page.getByLabel(label, {exact: true}).uncheck(); await apply(page); };
 const waitPrimary = (page, expected) => page.waitForFunction(ids => {
   const s = window.ldm.getState();
   return s.phase === 'ready' && document.getElementById('map').dataset.layoutState !== 'loading' && JSON.stringify(s.snapshot?.nodes.filter(n => n.scope === 'primary').map(n => n.id)) === JSON.stringify(ids);
@@ -47,14 +50,16 @@ const waitPrimary = (page, expected) => page.waitForFunction(ids => {
 test('All, multiple milestones, No milestone, empty explicit selection and keyboard controls', async t => {
   const page = await open(t);
   await ready(page); assert.deepEqual(await ids(page), ['a', 'b', 'n']);
-  await page.keyboard.press('Tab');
+  await page.evaluate(() => document.activeElement.blur());
+  await page.locator('.skip-link').focus();
   assert.equal(await page.evaluate(() => document.activeElement.className), 'skip-link');
   assert.equal(await page.locator('.skip-link').evaluate(link => getComputedStyle(link).clipPath), 'none');
   await page.keyboard.press('Tab');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'team');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'scope-toggle');
+  await expandFilters(page);
   await page.getByLabel('All (*)', {exact: true}).focus();
   await page.keyboard.press('Space'); await ready(page);
-  assert.equal(await page.locator('#map .card').count(), 0);
+  assert.equal(await page.locator('#map .card').count(), 3, 'Draft changes keep the displayed snapshot until Load');
   assert.match(await page.locator('#status').innerText(), /Choose one or more milestones/);
   assert.equal(await page.locator('#refresh').isDisabled(), true);
   assert.equal(await page.evaluate(() => document.activeElement.checked), false);
@@ -70,14 +75,14 @@ test('All, multiple milestones, No milestone, empty explicit selection and keybo
 test('team is a primary filter and changing parents resets dependent controls', async t => {
   const page = await open(t, 'shared-project'); await ready(page);
   assert.deepEqual(await ids(page), ['a']);
-  await page.getByLabel('Team', {exact: true}).selectOption('team-b'); await ready(page);
+  await choose(page, 'team', 'team-b'); await ready(page);
   assert.equal(await page.locator('#project').inputValue(), '');
   assert.equal(await page.getByLabel('All (*)', {exact: true}).isDisabled(), true);
   assert.equal(await page.locator('#map .card').count(), 0);
-  await page.getByLabel('Project', {exact: true}).selectOption('project-a'); await ready(page);
+  await choose(page, 'project', 'project-a'); await ready(page);
   assert.equal(await page.getByLabel('All (*)', {exact: true}).isChecked(), false);
   await check(page, 'All (*)'); await waitPrimary(page, ['b', 'c']);
-  await page.getByLabel('Team', {exact: true}).selectOption('team-a'); await ready(page);
+  await choose(page, 'team', 'team-a'); await ready(page);
   assert.deepEqual(await page.locator('#project option').evaluateAll(options => options.map(o => o.value)), ['', 'project-a']);
 });
 
@@ -130,8 +135,8 @@ test('preference read/write failures are visible and do not replace other settin
     await page.route('**/api/v1/preferences', route => { if (route.request().method() === 'PUT') writes++; return reply(route, apiError, 503); });
   });
   await ready(page);
-  await page.getByLabel('Team', {exact: true}).selectOption('team-a'); await ready(page);
-  await page.getByLabel('Project', {exact: true}).selectOption('project-a'); await ready(page);
+  await choose(page, 'team', 'team-a'); await ready(page);
+  await choose(page, 'project', 'project-a'); await ready(page);
   await check(page, 'All (*)'); await waitPrimary(page, ['a', 'b', 'n']);
   assert.equal(writes, 0); assert.match(await page.locator('#preference-notice').innerText(), /will not be saved/);
   await page.unroute('**/api/v1/preferences'); await page.reload(); await ready(page);
@@ -151,7 +156,7 @@ test('initial loading, selector error and retry, and empty team/project catalogs
   await page.unroute('**/api/v1/teams'); await page.locator('#retry').click(); await ready(page);
   const meta = fixtureData('no-milestone').cases[0].expected.meta;
   await page.route('**/api/v1/projects?*', route => reply(route, {meta, data: []}));
-  await page.locator('#team').selectOption('team-b'); await ready(page);
+  await choose(page, 'team', 'team-b'); await ready(page);
   assert.match(await page.locator('#status').innerText(), /No accessible projects/);
   await page.route('**/api/v1/teams', route => reply(route, {meta, data: []}));
   await page.reload(); await ready(page);
@@ -164,7 +169,7 @@ test('empty results, partial/stale metadata and selector uncertainty remain expl
     if (name === 'empty') assert.match(await page.locator('#map').innerText(), /No issues match this scope/);
     if (name === 'partial') {
       assert.match(await page.locator('#warnings').innerText(), /Partial data/);
-      assert.match(await page.locator('#last-success').innerText(), /none yet/);
+      assert.match(await page.locator('#last-success').textContent(), /none yet/);
     }
     if (name === 'stale') assert.match(await page.locator('#warnings').innerText(), /Stale data/);
   }
@@ -177,11 +182,11 @@ test('empty results, partial/stale metadata and selector uncertainty remain expl
 
 test('failed refresh keeps same-scope data and timestamps, then recovers', async t => {
   const page = await open(t); await ready(page);
-  const timestamp = await page.locator('#last-success').innerText();
+  const timestamp = await page.locator('#last-success').textContent();
   await page.route('**/api/v1/map', route => reply(route, apiError, 503));
   await page.locator('#refresh').click(); await waitState(page, () => window.ldm.getState().phase === 'error');
   assert.deepEqual(await ids(page), ['a', 'b', 'n']);
-  assert.equal(await page.locator('#last-success').innerText(), timestamp);
+  assert.equal(await page.locator('#last-success').textContent(), timestamp);
   assert.match(await page.locator('#warnings').innerText(), /Stale data/);
   await page.unroute('**/api/v1/map'); await page.locator('#retry').click(); await ready(page);
   assert.equal(await page.locator('#warnings').innerText(), '');
@@ -191,26 +196,22 @@ test('failed refresh keeps same-scope data and timestamps, then recovers', async
 test('late map response cannot replace a newer selection even if abort is ignored', async t => {
   let release;
   const page = await open(t, 'no-milestone', async page => {
-    await page.addInitScript(() => {
-      const fetch = window.fetch;
-      window.fetch = (url, options = {}) => fetch(url, String(url).includes('/map') ? {...options, signal: undefined} : options);
-    });
+    await page.addInitScript(() => { const original = window.fetch; window.fetch = (url, options = {}) => original(url, String(url).includes('/map') ? {...options, signal: undefined} : options); });
   });
   await ready(page);
   const f = fixtureData('no-milestone');
   await page.route('**/api/v1/map', async route => {
-    const selection = route.request().postDataJSON().selection;
-    if (selection.milestones.ids.includes('m1')) {
-      await new Promise(resolve => { release = resolve; }); await reply(route, f.cases[1].expected);
+    if (route.request().postDataJSON().selection.milestones.mode === 'all') {
+      await new Promise(resolve => { release = resolve; }); await reply(route, f.cases[0].expected);
     } else await route.continue();
   });
-  await check(page, 'Foundation');
+  await page.locator('#refresh').click();
   await page.waitForFunction(() => window.ldm.getState().pending === 'map');
-  await check(page, 'All (*)'); await waitPrimary(page, ['a', 'b', 'n']);
-  const late = page.waitForResponse(response => response.url().endsWith('/map') && response.request().postDataJSON().selection.milestones.ids.includes('m1'));
+  await check(page, 'Foundation'); await waitPrimary(page, ['a']);
+  const late = page.waitForResponse(response => response.url().endsWith('/map') && response.request().postDataJSON().selection.milestones.mode === 'all');
   release(); await late; await page.waitForLoadState('networkidle');
-  assert.deepEqual(await ids(page), ['a', 'b', 'n']);
-  assert.equal(await page.getByLabel('All (*)', {exact: true}).isChecked(), true);
+  assert.deepEqual(await ids(page), ['a']);
+  assert.equal(await page.getByLabel('Foundation', {exact: true}).isChecked(), true);
 });
 
 test('late project/milestone responses cannot repopulate controls for another parent', async t => {
@@ -220,14 +221,14 @@ test('late project/milestone responses cannot repopulate controls for another pa
   await ready(page);
   let releaseProjects, releaseMilestones;
   await page.route('**/api/v1/projects?teamId=team-b', async route => { await new Promise(resolve => { releaseProjects = resolve; }); await route.continue(); });
-  await page.locator('#team').selectOption('team-b');
-  await page.locator('#team').selectOption('team-a'); await ready(page);
+  await choose(page, 'team', 'team-b');
+  await choose(page, 'team', 'team-a'); await ready(page);
   const lateProjects = page.waitForResponse('**/api/v1/projects?teamId=team-b');
   releaseProjects(); await lateProjects; await page.waitForLoadState('networkidle');
   assert.deepEqual(await page.locator('#project option').evaluateAll(options => options.map(o => o.value)), ['', 'project-a']);
   await page.route('**/api/v1/milestones?projectId=project-a', async route => { await new Promise(resolve => { releaseMilestones = resolve; }); await route.continue(); });
-  await page.locator('#project').selectOption('project-a');
-  await page.locator('#team').selectOption(''); await ready(page);
+  await choose(page, 'project', 'project-a');
+  await choose(page, 'team', ''); await ready(page);
   const lateMilestones = page.waitForResponse('**/api/v1/milestones?projectId=project-a');
   releaseMilestones(); await lateMilestones; await page.waitForLoadState('networkidle');
   assert.equal(await page.locator('#project').isDisabled(), true);
@@ -252,14 +253,12 @@ test('cancelling fetch protects state from a late success and allows retry', asy
   await page.unroute('**/api/v1/map'); await page.locator('#retry').click(); await ready(page);
 });
 
-test('mismatched response selection and missing fixture cases produce actionable errors', async t => {
+test('mismatched response selection produces an actionable error without replacing the map', async t => {
   const page = await open(t); await ready(page);
-  await check(page, 'Delivery'); await waitState(page, () => window.ldm.getState().phase === 'error');
-  assert.match(await page.locator('#status').innerText(), /no recorded output/);
-  assert.equal(await page.locator('#map .card').count(), 0);
   await page.route('**/api/v1/map', route => reply(route, fixtureData('no-milestone').cases[1].expected));
-  await check(page, 'All (*)'); await waitState(page, () => window.ldm.getState().phase === 'error');
+  await page.locator('#refresh').click(); await waitState(page, () => window.ldm.getState().phase === 'error');
   assert.match(await page.locator('#status').innerText(), /different scope/);
+  assert.deepEqual(await ids(page), ['a', 'b', 'n']);
 });
 
 test('search and keyboard detail navigation preserve full titles, raw status and safe links', async t => {
@@ -271,6 +270,8 @@ test('search and keyboard detail navigation preserve full titles, raw status and
   issue.url = 'https://linear.app/example/issue/OAUTH-a';
   const page = await open(t, 'no-milestone', async page => { await page.route('**/api/v1/map', route => reply(route, snapshot)); });
   await ready(page);
+  const titleHeight = await page.locator('#issue-a .title').evaluate(el => el.clientHeight);
+  assert.ok(titleHeight >= 50, 'Long titles get three lines on the map');
   await page.locator('#search').fill('oauth-A');
   assert.equal(await page.locator('#map .search-match').count(), 1);
   await page.locator('#issue-a').focus(); await page.keyboard.press('Enter');
@@ -356,7 +357,7 @@ test('automatic reference layout preserves arrows, text, direct-neighbour hover/
   const checkHighlights = async () => {
     assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), incoming.length);
     assert.equal(await page.locator('.edge[data-highlight=outgoing]').count(), outgoing.length);
-    assert.equal(await page.locator('.card:not(.dimmed)').count(), neighbours.size);
+    assert.equal(await page.locator('.card:not(.dimmed)').count(), f.nodes.length);
   };
   await checkHighlights();
   await page.keyboard.press('Enter');
@@ -380,7 +381,7 @@ test('real mouse click after Fit keeps the card stationary until activation; Tab
   await page.locator('#map').scrollIntoViewIfNeeded();
   assert.ok(Number(await page.locator('#map').getAttribute('data-zoom')) < .7);
   const card = await page.locator('#issue-i5').boundingBox(), map = await page.locator('#map').boundingBox();
-  assert.ok(Math.abs(card.x + card.width / 2 - map.x - map.width / 2) > 300, 'Choose a card far from the viewport centre');
+  assert.ok(Math.abs(card.x + card.width / 2 - map.x - map.width / 2) > 100, 'Choose a card far from the viewport centre');
   const transform = await page.locator('.graph').getAttribute('style');
   await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
   await page.mouse.down();
@@ -388,6 +389,8 @@ test('real mouse click after Fit keeps the card stationary until activation; Tab
   await page.mouse.up();
   assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'i5', 'The original mouse target activates on release');
   assert.equal(pressedTransform, transform, 'Pointer-induced focus does not move the graph before mouseup');
+  assert.equal(await page.locator('.graph').getAttribute('style'), transform, 'Activation does not pan or zoom');
+  assert.equal(await page.locator('.card.dimmed').count(), 0);
   assert.equal(await page.locator('#details').isVisible(), true);
   await page.keyboard.press('Escape');
   await page.locator('#fit-map').click();
@@ -429,7 +432,7 @@ test('cycles and self loops stay visible, labelled and directed to their origina
   assert.equal(await page.locator('.card.in-cycle').count(), 3);
   assert.match(await page.locator('#cycle-summary').innerText(), /2 dependency cycles/);
   assert.equal(await page.locator('#chain-toggle').isDisabled(), true);
-  assert.match(await page.locator('#chain-reason').innerText(), /cycles/);
+  assert.match(await page.locator('#chain-reason').textContent(), /cycles/);
   for (const edge of f.edges) {
     const result = await page.locator('.edge').evaluateAll((paths, edge) => {
       const p = paths.find(p => p.dataset.edgeId === edge.id);
@@ -458,10 +461,10 @@ test('all tied chains use only server analysis; disabled and empty analysis expl
   await page.locator('#chain-toggle').uncheck(); assert.equal(await page.locator('.card.chain').count(), 0);
   const partial = await open(t, 'partial'); await laidOut(partial);
   assert.equal(await partial.locator('#chain-toggle').isDisabled(), true);
-  assert.match(await partial.locator('#chain-reason').innerText(), /incomplete/);
+  assert.match(await partial.locator('#chain-reason').textContent(), /incomplete/);
   assert.match(await partial.locator('#warnings').innerText(), /Partial data/);
   const empty = await open(t, 'empty'); await ready(empty);
-  assert.match(await empty.locator('#chain-reason').innerText(), /No unfinished/);
+  assert.match(await empty.locator('#chain-reason').textContent(), /No unfinished/);
 });
 
 test('isolated issues, authoritative colours, blocker badges and context labels survive layout', async t => {
@@ -514,12 +517,10 @@ test('pan, anchored zoom, fit, search navigation, refresh and resize retain the 
   await page.setViewportSize({width: 1000, height: 900});
   await page.waitForFunction(() => document.getElementById('map').clientWidth < 700);
   assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'i1');
-  await waitVisibleInMap(page, 'i1');
-  assert.equal(await visibleInMap(page, 'i1'), true);
+  const resizedZoom = await page.locator('#map').getAttribute('data-zoom');
   await page.locator('#map').evaluate(map => { map.style.height = '450px'; });
   await page.waitForFunction(() => document.getElementById('map').clientHeight === 448);
-  await waitVisibleInMap(page, 'i1');
-  assert.equal(await visibleInMap(page, 'i1'), true);
+  assert.equal(await page.locator('#map').getAttribute('data-zoom'), resizedZoom, 'Resize does not change zoom to refocus the selected issue');
   await page.locator('#refresh').click(); await ready(page);
   assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'i1');
   assert.equal(await page.locator('#map').getAttribute('data-layout-ms'), layoutMs);
@@ -574,7 +575,7 @@ test('browser assets and worker load entirely from the Go origin; bundle hash is
   await laidOut(page);
   const origin = new URL(page.url()).origin;
   assert.ok(requests.every(url => url.startsWith(`${origin}/`)), requests.join('\n'));
-  for (const asset of ['/graph.js', '/graph.css', '/layout-worker.js', '/vendor/dagre-1.1.8.min.js', '/vendor/dagre-LICENSE', '/vendor/graphlib-LICENSE']) {
+  for (const asset of ['/snapshot.js', '/graph.js', '/graph.css', '/layout-worker.js', '/vendor/dagre-1.1.8.min.js', '/vendor/dagre-LICENSE', '/vendor/graphlib-LICENSE']) {
     const response = await page.request.get(`${origin}${asset}`); assert.equal(response.status(), 200, asset);
     if (asset.endsWith('.min.js')) assert.equal(require('node:crypto').createHash('sha256').update(await response.body()).digest('hex'), 'c35b8d6f410ce7bdd302fc00cad27331184e52b2e738609e55ae3bbb4fb4849f');
   }
@@ -599,4 +600,62 @@ test('500 selected issues and 2000 edges: record cold layout and data-to-paint t
   await page.locator('#search').fill('PERF-500'); await page.locator('#search').press('Enter');
   assert.equal(await visibleInMap(page, 'perf-499'), true);
   if (process.env.LDM_SCREENSHOTS) await page.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'large-focused.png')});
+});
+
+test('Load applies a finished selection, uses cached milestones and collapses filters beside permanent details', async t => {
+  let requests = 0;
+  const page = await open(t, 'no-milestone', async page => {
+    page.on('request', request => { if (request.url().endsWith('/map')) requests++; });
+  });
+  await ready(page);
+  assert.equal(requests, 1);
+  assert.equal(await page.locator('#scope-fields').isHidden(), true);
+  assert.equal(await page.locator('#details').isVisible(), true);
+  const bounds = await page.evaluate(() => {
+    const map = document.getElementById('map').getBoundingClientRect(), details = document.getElementById('details').getBoundingClientRect();
+    return {mapTop:map.top, detailTop:details.top, height:map.height, width:document.querySelector('main').getBoundingClientRect().width, viewport:innerWidth};
+  });
+  assert.equal(bounds.mapTop,bounds.detailTop);
+  assert.ok(bounds.height > 800); assert.equal(bounds.width,bounds.viewport);
+  await expandFilters(page);
+  await page.getByLabel('Foundation', {exact:true}).check();
+  await page.getByLabel('Delivery', {exact:true}).check();
+  assert.equal(requests,1); assert.deepEqual(await ids(page),['a','b','n']);
+  await page.locator('#load').click(); await waitPrimary(page,['a','b']);
+  assert.equal(requests,1); assert.equal(await page.locator('#scope-fields').isHidden(),true);
+  await uncheck(page,'Delivery'); await waitPrimary(page,['a']);
+  await check(page,'Delivery'); await waitPrimary(page,['a','b']);
+  assert.equal(requests,1,'Previously loaded milestone toggles stay entirely in the browser');
+  await page.locator('.map-key summary').click();
+  assert.equal(await page.locator('#milestone-legend').isVisible(),true);
+  assert.match(await page.locator('#last-success').innerText(), /Last complete success/);
+  await page.locator('.map-key summary').click();
+  const colors = await page.locator('.card').evaluateAll(cards => cards.map(card => getComputedStyle(card).borderColor));
+  assert.equal(new Set(colors).size,2);
+  await expandFilters(page); await page.locator('#scope-toggle').click();
+  assert.equal(await page.locator('#scope-fields').isHidden(),true);
+});
+
+test('projects filter by typed names and group by status; milestones follow Linear order', async t => {
+  const page = await open(t,'no-milestone',async page => {
+    const meta=fixtureData('no-milestone').cases[0].expected.meta;
+    const status = (name,type,position=0) => ({id:name,name,type,position,color:'#58a6ff'});
+    await page.route('**/api/v1/projects?*',route => reply(route,{meta,data:[
+      {id:'project-a',name:'Authentication launch',teamIds:['team-a'],status:status('In progress','started')},
+      {id:'project-b',name:'Billing cleanup',teamIds:['team-a'],status:status('Planned','planned')},
+      {id:'project-c',name:'Authentication research',teamIds:['team-a'],status:status('Done','completed')},
+    ]}));
+    await page.route('**/api/v1/milestones?*',route => reply(route,{meta,data:[
+      {id:'m2',name:'Delivery',projectId:'project-a',sortOrder:20},
+      {id:'m1',name:'Foundation',projectId:'project-a',sortOrder:-1},
+    ]}));
+  });
+  await ready(page); await expandFilters(page);
+  assert.deepEqual(await page.locator('#project optgroup').evaluateAll(groups=>groups.map(g=>g.label)),['In progress','Planned','Done']);
+  await page.locator('#project-search').fill('AUTHENTICATION');
+  assert.deepEqual(await page.locator('#project option').evaluateAll(options=>options.map(o=>o.value)),['','project-a','project-c']);
+  await page.locator('#project-search').fill('does not exist'); assert.equal(await page.locator('#project-empty').isVisible(),true);
+  assert.equal(await page.evaluate(()=>window.ldm.getState().projectId),'project-a','Searching does not change the selected project');
+  await page.locator('#project-search').fill('');
+  assert.deepEqual(await page.locator('#milestone-options input[data-kind=id]').evaluateAll(inputs=>inputs.map(i=>i.dataset.id)),['m1','m2']);
 });

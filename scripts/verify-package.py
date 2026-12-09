@@ -17,7 +17,7 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Independent expectations: do not derive this list from the embed declaration.
 ASSETS = [
-    "index.html", "app.js", "graph.js", "layout-worker.js", "style.css",
+    "index.html", "app.js", "snapshot.js", "graph.js", "layout-worker.js", "style.css",
     "graph.css", "vendor/dagre-1.1.8.min.js", "vendor/dagre-LICENSE",
     "vendor/graphlib-LICENSE", "vendor/README.md",
 ]
