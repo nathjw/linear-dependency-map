@@ -136,7 +136,7 @@ class DependencyMap {
       if (!state.snapshot?.nodes.length) {
         this.stop(); this.layout = null; this.geometryKey = null;
         this.cards.clear(); this.paths.clear(); this.positions.clear(); this.hovered = null; this.focused = null;
-        this.root.replaceChildren(text("p", state.snapshot ? "No issues match this scope." : prompt || state.message));
+        this.root.replaceChildren(text("p", prompt || (state.snapshot ? "No issues match this scope." : state.message)));
         this.feedback("empty", "");
       } else {
         this.nodes = state.snapshot.nodes.map(node => ({id: node.id, width: 284,

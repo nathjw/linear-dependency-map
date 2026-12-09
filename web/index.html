@@ -56,27 +56,12 @@
         <button id="next-match" type="button" aria-label="Next result" disabled>↓</button>
       </div>
       <label class="chain-control"><input id="chain-toggle" type="checkbox" disabled aria-describedby="chain-reason">Longest chain</label>
+      <label class="chain-control"><input id="show-context" type="checkbox">Show external context</label>
+      <label class="chain-control"><input id="show-canceled" type="checkbox">Show cancelled and duplicate</label>
       <button id="refresh" type="button" disabled>Refresh</button>
       <button id="cancel" type="button" hidden>Cancel loading</button>
       <button id="retry" type="button" hidden>Retry</button>
       <span id="summary" class="hint"></span>
-      <details class="map-key">
-        <summary>Map key</summary>
-        <div class="key-content">
-          <p class="hint">Status colours</p>
-          <div class="legend" aria-label="Issue colours">
-            <span class="done">Done</span><span class="in_progress">Started</span><span class="review">Mapped review</span>
-            <span class="startable">Dependency-clear queued</span><span class="blocked">Blocked</span>
-            <span class="attention">Needs attention</span><span class="canceled">Cancelled</span><span class="unknown">Unknown</span>
-            <span class="incoming-key">Direct blockers</span><span class="outgoing-key">Directly unblocks</span>
-            <span class="chain-key">Longest chain</span><span class="cycle-key">Cycle</span>
-          </div>
-          <p class="hint">Milestone borders</p><div id="milestone-legend" class="legend"></div>
-          <p id="map-help" class="hint">Arrows: blocker → blocked issue. Drag to pan; wheel or +/− to zoom. Arrow keys pan the focused map; Home fits it. Select an issue for details; Escape clears selection.</p>
-          <p id="chain-reason" class="hint"></p>
-          <span id="last-success" class="hint"></span>
-        </div>
-      </details>
     </div>
     <div class="feedback">
       <span id="status" role="status" aria-live="polite"></span>
@@ -92,8 +77,30 @@
       <section class="map-section" aria-label="Issues">
         <div id="map" class="viewport" tabindex="0" aria-label="Dependency map" aria-describedby="map-help" aria-busy="true"></div>
       </section>
-      <aside id="details" aria-labelledby="detail-title">
-        <div id="detail-content"></div>
+      <aside id="details" aria-label="Issue details and map key">
+        <details id="issue-details" class="sidebar-section" open>
+          <summary>Selected issue details</summary>
+          <div id="detail-content" class="section-content"></div>
+        </details>
+        <details id="status-key" class="sidebar-section" open>
+          <summary>Status colours</summary>
+          <div class="section-content">
+            <div class="legend" aria-label="Issue colours">
+              <span class="done">Done</span><span class="in_progress">Started</span><span class="review">Mapped review</span>
+              <span class="startable">Dependency-clear queued</span><span class="blocked">Blocked</span>
+              <span class="attention">Needs attention</span><span class="canceled">Cancelled / duplicate</span><span class="unknown">Unknown</span>
+              <span class="incoming-key">Direct blockers</span><span class="outgoing-key">Directly unblocks</span>
+              <span class="chain-key">Longest chain</span><span class="cycle-key">Cycle</span>
+            </div>
+            <p id="map-help" class="hint">Arrows: blocker → blocked issue. Drag to pan; wheel or +/− to zoom. Arrow keys pan the focused map; Home fits it. Select an issue for details; Escape clears selection.</p>
+            <p id="chain-reason" class="hint"></p>
+            <span id="last-success" class="hint"></span>
+          </div>
+        </details>
+        <details id="milestone-key" class="sidebar-section" open>
+          <summary>Milestones</summary>
+          <div class="section-content"><div id="milestone-legend" class="legend"></div></div>
+        </details>
       </aside>
     </div>
   </main>

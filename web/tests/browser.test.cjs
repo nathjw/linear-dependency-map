@@ -297,6 +297,7 @@ test('search and keyboard detail navigation preserve full titles, raw status and
 
 test('direct blockers/unblocks navigate external and unavailable nodes without claiming completeness', async t => {
   const page = await open(t, 'external-unreadable'); await ready(page);
+  await page.locator('#show-context').check(); await laidOut(page);
   await page.locator('#issue-a').click();
   const buttons = page.locator('#details .relations button');
   assert.equal(await buttons.count(), 3);
@@ -469,8 +470,11 @@ test('all tied chains use only server analysis; disabled and empty analysis expl
 
 test('isolated issues, authoritative colours, blocker badges and context labels survive layout', async t => {
   const isolated = await open(t, 'isolated'); await laidOut(isolated);
+  assert.equal(await isolated.locator('.card').count(), 2);
+  await isolated.locator('#show-canceled').check(); await laidOut(isolated);
   assert.equal(await isolated.locator('.card').count(), 3); assert.equal(await isolated.locator('.edge').count(), 0);
   const states = await open(t, 'workflow-states'); await laidOut(states);
+  await states.locator('#show-canceled').check(); await laidOut(states);
   const f = fixtureData('workflow-states').cases[0].expected;
   for (const node of f.nodes) {
     assert.ok((await states.locator(`#issue-${node.id}`).getAttribute('class')).split(' ').includes(node.displayStatus));
@@ -485,6 +489,7 @@ test('isolated issues, authoritative colours, blocker badges and context labels 
   assert.ok((await states.locator(`#issue-${modified.nodes[0].id}`).getAttribute('class')).includes('review'));
   assert.match(await states.locator(`#issue-${modified.nodes[0].id}`).innerText(), /1 blocker/);
   const external = await open(t, 'external-unreadable'); await laidOut(external);
+  await external.locator('#show-context').check(); await laidOut(external);
   assert.equal(await external.locator('.card.context').count(), 3);
   assert.match(await external.locator('#map').innerText(), /External context/);
   assert.match(await external.locator('#map').innerText(), /Unavailable/);
@@ -701,10 +706,10 @@ test('Load applies a finished selection, uses cached milestones and collapses fi
   await uncheck(page,'Delivery'); await waitPrimary(page,['a']);
   await check(page,'Delivery'); await waitPrimary(page,['a','b']);
   assert.equal(requests,1,'Previously loaded milestone toggles stay entirely in the browser');
-  await page.locator('.map-key summary').click();
   assert.equal(await page.locator('#milestone-legend').isVisible(),true);
   assert.match(await page.locator('#last-success').innerText(), /Last complete success/);
-  await page.locator('.map-key summary').click();
+  await page.locator('#milestone-key summary').click();
+  assert.equal(await page.locator('#milestone-legend').isVisible(),false);
   const colors = await page.locator('.card').evaluateAll(cards => cards.map(card => getComputedStyle(card).borderColor));
   assert.equal(new Set(colors).size,2);
   await expandFilters(page); await page.locator('#scope-toggle').click();
@@ -758,5 +763,145 @@ test('switching issues resets detail scroll without moving the map', async t => 
       return h.top>=p.top && h.bottom<=p.bottom;
     });
     assert.ok(headingVisible,'The new issue title is visible at the top');
+  }
+});
+
+test('sidebar sections stay in flow and collapsing issue details clears selection', async t => {
+  const page = await open(t, 'no-milestone'); await laidOut(page);
+  assert.deepEqual(await page.locator('#details > details > summary').allTextContents(), ['Selected issue details','Status colours','Milestones']);
+  await page.locator('#issue-a').click();
+  const before = await page.locator('.graph').getAttribute('style');
+  await page.locator('#issue-details > summary').click();
+  await page.waitForFunction(() => window.ldm.getState().pinnedIssueId === null);
+  assert.equal(await page.locator('#issue-a').getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('#detail-content').isVisible(), false);
+  assert.equal(await page.locator('#status-key').isVisible(), true);
+  assert.equal(await page.locator('.graph').getAttribute('style'), before);
+  assert.equal(await page.evaluate(() => document.activeElement.parentElement.id), 'issue-details');
+  await page.locator('#issue-b').focus(); await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#detail-title').isVisible(), true);
+  assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'b');
+  await page.locator('#status-key > summary').click();
+  assert.equal(await page.locator('#status-key .legend').isVisible(), false);
+  assert.equal(await page.locator('#milestone-legend').isVisible(), true);
+  await page.locator('#status-key > summary').click();
+  const sections = await page.locator('#details > details').evaluateAll(els => els.map(el => {
+    const r = el.getBoundingClientRect(); return {top:r.top,bottom:r.bottom};
+  }));
+  assert.ok(sections[0].bottom <= sections[1].top && sections[1].bottom <= sections[2].top, 'No section covers another');
+});
+
+test('visibility defaults, intersecting filters, search, milestone key and selection follow displayed nodes', async t => {
+  const snapshot = clone(fixtureData('no-milestone').cases[0].expected);
+  snapshot.nodes.find(n => n.id === 'b').scope = 'context';
+  const duplicate = snapshot.nodes.find(n => n.id === 'n');
+  duplicate.issue.state.name = 'Duplicate';
+  // Exercise a named duplicate even when its type is not Linear's canceled type.
+  const canceled = clone(duplicate); canceled.id = canceled.issue.id = 'c'; canceled.issue.identifier = 'OAUTH-c';
+  canceled.issue.state = {id:'canceled',name:'Cancelled',type:'canceled'};
+  canceled.displayStatus = 'canceled'; canceled.scope = 'context';
+  snapshot.nodes.push(canceled);
+  snapshot.edges = [{id:'c->a',source:'c',target:'a',relationIds:['ca']}, {id:'a->b',source:'a',target:'b',relationIds:['ab']}];
+  snapshot.nodes.find(n => n.id === 'a').readiness = {status:'attention',reasons:['canceled_blocker'],blockerIds:['c']};
+  snapshot.nodes.find(n => n.id === 'a').displayStatus = 'attention';
+  let requests = 0;
+  const page = await open(t, 'no-milestone', async page => {
+    await page.route('**/api/v1/map', route => { requests++; return reply(route,snapshot); });
+  });
+  await laidOut(page);
+  const shown = () => page.locator('.card').evaluateAll(cards => cards.map(c => c.dataset.issueId).sort());
+  const legend = () => page.locator('#milestone-legend span').allTextContents();
+  assert.deepEqual(await shown(), ['a']);
+  assert.equal(await page.locator('#show-context').isChecked(), false);
+  assert.equal(await page.locator('#show-canceled').isChecked(), false);
+  assert.deepEqual(await legend(), ['Foundation']);
+  assert.equal(await page.locator('.edge').count(), 0);
+  await page.locator('#issue-a').click();
+  assert.match(await page.locator('#detail-content').innerText(), /Cancelled prerequisite needs attention/);
+  assert.equal(await page.locator('#details .relations button:disabled').count(), 2);
+  await page.locator('#show-context').check(); await laidOut(page);
+  assert.deepEqual(await shown(), ['a','b']);
+  assert.deepEqual(await legend(), ['Foundation','Delivery']);
+  assert.equal(await page.locator('.edge').count(), 1);
+  await page.locator('#show-canceled').check(); await laidOut(page);
+  assert.deepEqual(await shown(), ['a','b','c','n']);
+  assert.deepEqual(await legend(), ['Foundation','Delivery','No milestone']);
+  assert.equal(await page.locator('.edge').count(), 2);
+  await page.locator('#search').fill('OAUTH-c');
+  assert.equal(await page.locator('.card.search-match').count(), 1);
+  await page.locator('#search').press('Enter');
+  assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'c');
+  await page.locator('#show-context').uncheck(); await laidOut(page);
+  assert.deepEqual(await shown(), ['a','n']);
+  assert.deepEqual(await legend(), ['Foundation','No milestone']);
+  assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), null);
+  assert.equal(await page.locator('.card.search-match').count(), 0);
+  assert.equal(await page.locator('#next-match').isDisabled(), true);
+  assert.match(await page.locator('#search-summary').innerText(), /0 search matches in visible issues/);
+  assert.equal(await page.evaluate(() => window.ldm.selectIssue('c')), false);
+  assert.equal(requests, 1, 'Display filters never fetch new data');
+});
+
+test('visibility choices persist independently across reloads and storage failures do not block the map', async t => {
+  const page = await open(t, 'workflow-states'); await laidOut(page);
+  assert.equal(await page.locator('#issue-b').count(), 0);
+  await page.locator('#show-canceled').check(); await laidOut(page);
+  await page.reload(); await laidOut(page);
+  assert.equal(await page.locator('#show-context').isChecked(), false);
+  assert.equal(await page.locator('#show-canceled').isChecked(), true);
+  assert.equal(await page.locator('#issue-b').count(), 1);
+  await page.locator('#show-context').check();
+  await page.locator('#show-canceled').uncheck(); await laidOut(page);
+  await page.reload(); await laidOut(page);
+  assert.equal(await page.locator('#show-context').isChecked(), true);
+  assert.equal(await page.locator('#show-canceled').isChecked(), false);
+  await page.locator('#show-context').uncheck();
+  await page.reload(); await laidOut(page);
+  assert.equal(await page.locator('#show-context').isChecked(), false);
+  assert.equal(await page.locator('#show-canceled').isChecked(), false);
+  for (const saved of ['{broken', '{"showContext":"true","showCanceled":1}']) {
+    await page.evaluate(value => localStorage.setItem('ldm.visibility.v1',value), saved);
+    await page.reload(); await laidOut(page);
+    assert.equal(await page.locator('#show-context').isChecked(), false);
+    assert.equal(await page.locator('#show-canceled').isChecked(), false);
+  }
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {get() { throw new Error('Storage blocked'); }}));
+  await page.reload(); await laidOut(page);
+  await page.locator('#show-canceled').check(); await laidOut(page);
+  assert.equal(await page.locator('#issue-b').count(), 1);
+});
+
+test('an entirely hidden scope explains the display filters and can be restored', async t => {
+  const snapshot = clone(fixtureData('no-milestone').cases[0].expected);
+  for (const n of snapshot.nodes) { n.issue.state.type = 'canceled'; n.displayStatus = 'canceled'; }
+  const page = await open(t, 'no-milestone', async page => {
+    await page.route('**/api/v1/map', route => reply(route,snapshot));
+  });
+  await ready(page);
+  assert.equal(await page.locator('.card').count(), 0);
+  assert.match(await page.locator('#map').innerText(), /visibility filters/);
+  assert.equal(await page.locator('#milestone-legend span').count(), 0);
+  await page.locator('#show-canceled').check(); await laidOut(page);
+  assert.equal(await page.locator('.card').count(), 3);
+});
+
+test('milestone choices fill columns top to bottom before moving right', async t => {
+  const f = fixtureData('no-milestone');
+  const milestones = Array.from({length:24},(_,i) => ({id:`m${i+1}`,name:`Milestone ${i+1}`,projectId:'project-a',sortOrder:i}));
+  const page = await open(t, 'no-milestone', async page => {
+    await page.route('**/api/v1/milestones?*', route => reply(route,{meta:f.cases[0].expected.meta,data:milestones}));
+  });
+  await ready(page); await expandFilters(page);
+  for (const width of [2400,1440,390]) {
+    await page.setViewportSize({width,height:1100});
+    const boxes = await page.locator('#milestone-options label').evaluateAll(els => els.map(el => {
+      const r = el.getBoundingClientRect(); return {x:r.x,y:r.y,bottom:r.bottom};
+    }));
+    const firstColumn = boxes.filter(r => r.x === boxes[0].x);
+    assert.ok(firstColumn.length >= 5, 'Fill a full column rather than balancing across the width');
+    for (let i=1;i<firstColumn.length;i++) assert.ok(firstColumn[i].y > firstColumn[i-1].bottom);
+    assert.ok(boxes[firstColumn.length].x > boxes[0].x);
+    assert.equal(boxes[firstColumn.length].y,boxes[0].y);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
   }
 });

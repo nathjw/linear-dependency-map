@@ -126,6 +126,7 @@ test('assembled external and unavailable blockers remain labelled and disable in
   assert.deepEqual(snapshot.edges, expected.edges);
   assert.equal(await page.locator('#chain-toggle').isDisabled(), true);
   assert.match(await page.locator('#warnings').innerText(), /Partial data/);
+  await page.locator('#show-context').check(); await laidOut(page);
   const external = expected.nodes.find(n => n.scope === 'context');
   await page.locator('#issue-' + external.id).focus(); await page.keyboard.press('Enter');
   assert.match(await page.locator('#details').innerText(), /context/i);
