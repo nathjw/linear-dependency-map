@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nathjw/linear-dependency-map/internal/contract"
 	"github.com/nathjw/linear-dependency-map/internal/credentials"
 	"github.com/nathjw/linear-dependency-map/internal/linear"
 	"github.com/nathjw/linear-dependency-map/internal/server"
@@ -56,6 +57,11 @@ func newTestApp(t *testing.T) (application, *credentials.FileStore, *capture) {
 	endpoint := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Header.Get("Authorization") {
 		case "good-secret", "replacement-secret":
+			body, _ := io.ReadAll(r.Body)
+			if bytes.Contains(body, []byte("LDMTeams")) {
+				fmt.Fprint(w, `{"data":{"teams":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}`)
+				return
+			}
 			fmt.Fprint(w, `{"data":{"viewer":{"id":"user","name":"User"},"organization":{"id":"workspace","name":"Workspace"}}}`)
 		default:
 			w.WriteHeader(401)
@@ -63,12 +69,20 @@ func newTestApp(t *testing.T) (application, *credentials.FileStore, *capture) {
 		}
 	}))
 	t.Cleanup(endpoint.Close)
-	store, err := credentials.NewFileStore(filepath.Join(t.TempDir(), ".ldm"), &memoryKeyring{})
+	dir := filepath.Join(t.TempDir(), ".ldm")
+	store, err := credentials.NewFileStore(dir, &memoryKeyring{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	output := &capture{urls: make(chan string, 1)}
-	return application{store: func() (credentials.Store, error) { return store, nil }, prompt: func(context.Context) ([]byte, error) { return []byte("good-secret"), nil }, identity: &linear.IdentityClient{HTTP: endpoint.Client(), Endpoint: endpoint.URL}, out: output, open: func(context.Context, string) error { return nil }}, store, output
+	return application{
+		preferences:   func() (contract.PreferenceStore, error) { return server.NewFilePreferences(dir) },
+		linearOptions: linear.ClientOptions{HTTP: endpoint.Client(), Endpoint: endpoint.URL},
+		store:         func() (credentials.Store, error) { return store, nil },
+		prompt:        func(context.Context) ([]byte, error) { return []byte("good-secret"), nil },
+		identity:      &linear.IdentityClient{HTTP: endpoint.Client(), Endpoint: endpoint.URL},
+		out:           output, open: func(context.Context, string) error { return nil },
+	}, store, output
 }
 func TestAuthSetInvalidReplacementPreservesOldAndClear(t *testing.T) {
 	app, store, output := newTestApp(t)
@@ -139,7 +153,7 @@ func TestLiveServeKeepsCredentialBackendOnlyUntilRestart(t *testing.T) {
 		}
 	}
 	check("/api/v1/identity", 200)
-	check("/api/v1/teams", 503)
+	check("/api/v1/teams", 200)
 	check("/api/v1/demo", 404)
 	if err := store.Clear(context.Background()); err != nil {
 		t.Fatal(err)
@@ -178,6 +192,10 @@ func TestMissingCredentialDefaultPortAndOptions(t *testing.T) {
 }
 func TestFixtureModeDoesNotTouchCredentialStore(t *testing.T) {
 	app, _, output := newTestApp(t)
+	app.preferences = func() (contract.PreferenceStore, error) {
+		t.Error("fixture accessed persisted preferences")
+		return nil, errors.New("unexpected")
+	}
 	app.store = func() (credentials.Store, error) {
 		t.Error("fixture accessed credentials")
 		return nil, errors.New("unexpected")

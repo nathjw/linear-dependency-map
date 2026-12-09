@@ -18,4 +18,9 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
       - run: go build -trimpath -o bin/ldm ./cmd/ldm
+      - run: go test -c -o bin/ldm-integration.test ./cmd/ldm
       - run: node --check web/app.js
+      - run: npm ci --prefix web/tests
+      - run: npx playwright install --with-deps chromium
+        working-directory: web/tests
+      - run: node --test web/tests/browser.test.cjs cmd/ldm/integration.browser.cjs
