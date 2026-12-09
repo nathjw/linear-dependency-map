@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/nathjw/linear-dependency-map/internal/contract"
+	"github.com/nathjw/linear-dependency-map/internal/linear"
 )
 
 type Options struct {
@@ -145,6 +146,10 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 func result(w http.ResponseWriter, value any, err error) {
+	if errors.Is(err, linear.ErrSelection) {
+		fail(w, 400, "invalid_selection", "The selected team, project or milestone is unavailable.")
+		return
+	}
 	if errors.Is(err, contract.ErrFixtureSelection) {
 		fail(w, 422, "fixture_selection_unavailable", "This fixture has no recorded output for that selection.")
 		return
