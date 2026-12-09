@@ -14,17 +14,13 @@ I2 task type is Implementation. Contracts remain **ldm.v1 / ldm.fixture.v1**.
 - [Operator guide](operator-guide.md), [build guide](build.md), updated README,
   [dependency provenance/notices](third-party-notices.md), Go/vendor licences
   and patent grant. Original Dagre/Graphlib licences are retained and packaged.
-- CI uses the same build and package verification commands. This local-only
-  change has not been submitted to hosted CI.
+- CI uses the same build and package verification commands. Results below
+  record local validation; hosted checks are reported on the packaging PR.
 
 There are no runtime/contract changes, new module versions, frontend build steps,
 CDN requests, database/container services or additional executable dependencies.
 The credential helper re-executes the same Go executable. The original runtime
 still requires the desktop keyring, system CA certificates and a browser.
-
-The task brief explicitly forbids publication without separate authorization.
-Changes are kept local; no push, PR or release is part of this delivery. That
-restriction takes precedence over the saved queue's generic publishing workflow.
 
 ## Tested platform and commands
 
