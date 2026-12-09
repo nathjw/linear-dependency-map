@@ -129,7 +129,7 @@ operation/C2 hooks. Desktop 1440×1100 and mobile 390×844 layouts were inspecte
 ## Remaining C2 / I1 assumptions
 
 - C2 implements automatic layout, pan/zoom/fit, hover/focus edge highlights and
-  cycle/chain visuals. Its browser coverage and measured 500-node/2,000-edge
+  cycle visuals. Its browser coverage and measured 500-node/2,000-edge
   performance are recorded in [C2 verification](C2-VERIFICATION.md).
 - The API must keep full selector membership, effective map selection, stable IDs,
   explicit nulls/arrays, safe error envelopes and completeness metadata as frozen

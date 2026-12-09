@@ -68,6 +68,29 @@ function changeVisibility(key, checked) {
   try { localStorage.setItem(visibilityKey, JSON.stringify(state.visibility)); } catch { /* Current filters still work when storage is blocked. */ }
   emit();
 }
+function restoreSidebar() {
+  const key = "ldm.sidebar.v1";
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(key)); } catch { /* Use the default open sections. */ }
+  const sections = [...document.querySelectorAll("#details > details")];
+  for (const section of sections) {
+    if (typeof saved?.[section.id] === "boolean") section.open = saved[section.id];
+    section.addEventListener("toggle", () => {
+      const values = Object.fromEntries(sections.map(item => [item.id, item.open]));
+      try { localStorage.setItem(key, JSON.stringify(values)); } catch { /* Sections still work without storage. */ }
+    });
+  }
+}
+function renderStatus() {
+  const status = $("status"), message = state.error || state.message || scopePrompt();
+  const compact = state.phase === "loading" || (state.phase === "ready" && Boolean(state.message));
+  const icon = state.phase === "loading" ? "loading" : state.phase === "ready" ? "done" : "attention";
+  status.hidden = !message;
+  status.title = message;
+  status.dataset.phase = state.phase;
+  status.className = state.error ? "notice" : "";
+  status.replaceChildren(...(compact || state.error ? [stateIcon(icon)] : []), textElement("span", message, compact ? "sr-only" : ""));
+}
 function emit() {
   state.selection = selectedScope();
   updateVisibleSnapshot();
@@ -412,13 +435,11 @@ function render() {
   $("show-context").checked = state.visibility.showContext;
   $("show-canceled").checked = state.visibility.showCanceled;
   $("map").setAttribute("aria-busy", String(state.phase === "loading"));
-  $("status").textContent = state.error || state.message || scopePrompt();
-  $("status").className = state.error ? "notice" : "";
+  renderStatus();
   const meta = state.snapshot?.meta;
-  $("last-success").textContent = meta ? `Last complete success: ${meta.lastSuccessfulAt ? readableTime(meta.lastSuccessfulAt) : "none yet"} · Data fetched: ${readableTime(meta.fetchedAt)}` : "";
+  if (meta) $("refresh").title += `\nLast complete success: ${meta.lastSuccessfulAt ? readableTime(meta.lastSuccessfulAt) : "none yet"} · Data fetched: ${readableTime(meta.fetchedAt)}`;
   const warnings = [...Object.values(state.selectorWarnings).flat(), ...(meta ? metaWarnings(meta) : [])];
   if (state.stale && !meta?.stale) warnings.push("Stale data — refresh did not finish; showing the previous snapshot for this scope.");
-  if (state.snapshot?.longestChain.status === "disabled") warnings.push(`Longest dependency chain unavailable: ${state.snapshot.longestChain.reason}.`);
   $("warnings").replaceChildren(...[...new Set(warnings)].map(message => textElement("p", message)));
   const counts = state.visibleSnapshot?.counts;
   const hiddenCount = (state.snapshot?.nodes.length || 0) - (state.visibleSnapshot?.nodes.length || 0);
@@ -523,6 +544,7 @@ $("refresh").addEventListener("click", () => void loadMap(true));
 $("cancel").addEventListener("click", cancel);
 $("retry").addEventListener("click", () => void retry?.());
 document.addEventListener("keydown", e => { if (e.key === "Escape" && state.pinnedIssueId) { e.preventDefault(); clearPinnedIssue(); } });
+restoreSidebar();
 void initialize();
 // Optional hints only: live assembly has no demo route. Its failure cannot block scope loading.
 void json("demo", {optional: true}).then(demo => { state.demo = demo; emit(); }).catch(() => {});

@@ -97,7 +97,7 @@ def main():
             selection = demo["cases"][0]["selection"]
             snapshot = json.loads(request(url + "/api/v1/map", {"selection": selection})[0])
             expected = json.loads((ROOT / "internal/fixtures/data/reference.json").read_text())["cases"][0]["expected"]
-            for field in ("nodes", "edges", "selection", "counts", "cycles", "longestChain"):
+            for field in ("nodes", "edges", "selection", "counts", "cycles"):
                 require(snapshot[field] == expected[field], f"Packaged fixture differs: {field}")
         finally:
             stop(process, signal.SIGTERM)

@@ -86,7 +86,7 @@ test('assembled authenticated services render real analysis, direct details, ref
   const page = await open(t, 'reference'), expected = fixture('reference').cases[0].expected;
   const snapshot = await page.evaluate(() => window.ldm.getState().snapshot);
   assert.equal(snapshot.meta.source, 'linear'); // Fake upstream; production loader provenance.
-  for (const key of ['nodes', 'edges', 'counts', 'cycles', 'longestChain']) assert.deepEqual(snapshot[key], expected[key]);
+  for (const key of ['nodes', 'edges', 'counts', 'cycles']) assert.deepEqual(snapshot[key], expected[key]);
   assert.equal(await page.locator('.card').count(), expected.nodes.length);
   assert.equal(await page.locator('.edge').count(), expected.edges.length);
   await page.locator('#issue-i14').focus();
@@ -124,7 +124,6 @@ test('assembled external and unavailable blockers remain labelled and disable in
   const snapshot = await page.evaluate(() => window.ldm.getState().snapshot);
   assert.deepEqual(snapshot.nodes, expected.nodes);
   assert.deepEqual(snapshot.edges, expected.edges);
-  assert.equal(await page.locator('#chain-toggle').isDisabled(), true);
   assert.match(await page.locator('#warnings').innerText(), /Partial data/);
   await page.locator('#show-context').check(); await laidOut(page);
   const external = expected.nodes.find(n => n.scope === 'context');
@@ -134,8 +133,6 @@ test('assembled external and unavailable blockers remain labelled and disable in
 
 test('assembled cycle analysis reaches the renderer without reversing edges', async t => {
   const page = await open(t, 'cycles'), expected = fixture('cycles').cases[0].expected;
-  assert.equal(await page.locator('#chain-toggle').isDisabled(), true);
-  assert.match(await page.locator('#chain-reason').textContent(), /cycles/);
   const arrows = await page.locator('.edge').evaluateAll(edges => edges.map(e => `${e.dataset.source}->${e.dataset.target}`).sort());
   assert.deepEqual(arrows, expected.edges.map(e => `${e.source}->${e.target}`).sort());
 });

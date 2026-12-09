@@ -327,17 +327,6 @@
         ],
         "edges": [],
         "cycles": [],
-        "longestChain": {
-          "status": "available",
-          "reason": "",
-          "length": 1,
-          "nodeIds": [
-            "a",
-            "b",
-            "n"
-          ],
-          "edgeIds": []
-        },
         "counts": {
           "primary": 3,
           "context": 0,
@@ -572,15 +561,6 @@
         ],
         "edges": [],
         "cycles": [],
-        "longestChain": {
-          "status": "available",
-          "reason": "",
-          "length": 1,
-          "nodeIds": [
-            "a"
-          ],
-          "edgeIds": []
-        },
         "counts": {
           "primary": 1,
           "context": 0,
@@ -840,16 +820,6 @@
         ],
         "edges": [],
         "cycles": [],
-        "longestChain": {
-          "status": "available",
-          "reason": "",
-          "length": 1,
-          "nodeIds": [
-            "a",
-            "b"
-          ],
-          "edgeIds": []
-        },
         "counts": {
           "primary": 2,
           "context": 0,
@@ -1076,15 +1046,6 @@
         ],
         "edges": [],
         "cycles": [],
-        "longestChain": {
-          "status": "available",
-          "reason": "",
-          "length": 1,
-          "nodeIds": [
-            "n"
-          ],
-          "edgeIds": []
-        },
         "counts": {
           "primary": 1,
           "context": 0,
@@ -1342,16 +1303,6 @@
         ],
         "edges": [],
         "cycles": [],
-        "longestChain": {
-          "status": "available",
-          "reason": "",
-          "length": 1,
-          "nodeIds": [
-            "a",
-            "n"
-          ],
-          "edgeIds": []
-        },
         "counts": {
           "primary": 2,
           "context": 0,

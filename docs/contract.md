@@ -114,30 +114,18 @@ never startable; recognized context started/terminal states retain their colours
 `ReviewConfig {stateIdsByTeam:{"teamID":["stateID"]}}` maps exact IDs per team.
 A missing team entry falls back to exact case-sensitive name `In Review` on a
 started state; an explicit empty list disables that fallback. Mapping is display
-only and never changes readiness, completion, graph edges or chain membership.
+only and never changes readiness, completion, graph edges or cycle membership.
 
-## Cycles and longest dependency chain
+## Cycles
 
-`MapSnapshot` flattens Graph fields and adds `cycles[],longestChain,counts`.
+`MapSnapshot` flattens Graph fields and adds `cycles[],counts`.
 Cycles are strongly connected components of the **primary induced graph**, including
 terminal nodes: components of size >1 or a self-loop. `Cycle {nodeIds[],edgeIds[]}`
 lists all internal edges, with sorted lists and components sorted by smallest ID.
-Context nodes are excluded from cycle/chain analysis because they are not expanded.
+Context nodes are excluded from cycle analysis because they are not expanded.
 Do not reverse edges for layout.
 
-Longest chain uses the primary unfinished induced graph: exclude completed,
-cancelled, context and unavailable nodes. Unknown workflow types remain unfinished.
-All eligible issues have weight 1, so isolated unfinished nodes have depth 1.
-`LongestChain {status,reason,length,nodeIds[],edgeIds[]}` returns the sorted union of
-nodes and edges on **all** maximum-length paths, not an exponential path list.
-Diamond ties include both branches; shorter branches do not get highlighted.
-
-If any completeness axis is false: `disabled`, reason `incomplete`. Otherwise if
-any primary cycle exists: `disabled`, reason `cyclic`. Disabled outputs have zero
-length and empty lists. No eligible nodes: `empty`, length 0, empty reason/lists.
-Otherwise: `available`, empty reason, length measured in nodes. This is structural
-depth, not a duration-based critical path. Stale but formerly complete snapshots
-keep their old analysis with a visible stale marker.
+Stale but formerly complete snapshots keep their old analysis with a visible stale marker.
 
 ## Metadata and partial success
 

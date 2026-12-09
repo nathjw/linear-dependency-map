@@ -55,8 +55,8 @@ not the key in Linear. Credentials are AES-256-GCM encrypted in
 Choose Team → Project → Milestones, then **Load issues**. Type to filter the
 project list; projects are grouped by status. Team and project both filter primary issues;
 All (*) includes no-milestone issues. Arrows mean blocker → blocked issue.
-Direct external neighbours are context. Stale/partial warnings must be retained;
-the longest chain describes structural depth, not time-based scheduling.
+Direct external neighbours are context. Stale/partial warnings remain visible.
+Sidebar sections and visibility filters remember their state across browser reloads.
 
 - [Operator guide: install, key setup, use, replacement and recovery](docs/operator-guide.md)
 - [Reproducible build and development checks](docs/build.md)

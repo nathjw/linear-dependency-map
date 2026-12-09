@@ -178,10 +178,10 @@ func TestAnalyzerIncompleteAndUnknownNeverStartable(t *testing.T) {
 			t.Fatal("unknown state presented as startable", got.Nodes[1])
 		}
 		if mask == 7 {
-			if got.Nodes[0].DisplayStatus != contract.DisplayStartable || got.LongestChain.Length != 1 || !slices.Equal(got.LongestChain.NodeIDs, []contract.ID{"a", "b"}) {
+			if got.Nodes[0].DisplayStatus != contract.DisplayStartable {
 				t.Fatal("complete isolated work lost", got)
 			}
-		} else if got.Nodes[0].DisplayStatus != contract.DisplayUnknown || got.Nodes[0].Readiness.Status != contract.ReadinessUnknown || got.LongestChain.Status != contract.ChainDisabled || got.LongestChain.Reason != "incomplete" {
+		} else if got.Nodes[0].DisplayStatus != contract.DisplayUnknown || got.Nodes[0].Readiness.Status != contract.ReadinessUnknown {
 			t.Fatalf("partial mask %d looks complete: %+v", mask, got)
 		}
 	}
@@ -204,7 +204,7 @@ func TestAnalyzerContextReadiness(t *testing.T) {
 		if wantDisplay == "" {
 			wantDisplay = contract.DisplayUnknown
 		}
-		if n.DisplayStatus != wantDisplay || len(got.Cycles) != 0 || got.LongestChain.Length != 1 || !slices.Equal(got.LongestChain.NodeIDs, []contract.ID{"a"}) || len(got.LongestChain.EdgeIDs) != 0 {
+		if n.DisplayStatus != wantDisplay || len(got.Cycles) != 0 {
 			t.Fatalf("context affected selected topology or lost display state: %+v", got)
 		}
 	}
@@ -288,8 +288,8 @@ func TestAnalyzerCancellationAndConcurrentReuse(t *testing.T) {
 			t.Fatalf("canceled analysis returned a usable result: %+v, %v", got, err)
 		}
 	}
-	// Interrupt preparation, readiness, each SCC traversal and each DP pass.
-	for _, after := range []int{100, 2700, 4000, 6500, 8800, 9300} {
+	// Interrupt preparation, readiness and each SCC traversal.
+	for _, after := range []int{100, 2700, 4000, 6500} {
 		ctx, cancel := context.WithCancel(context.Background())
 		during := &cancelDuringAnalysis{Context: ctx, cancel: cancel, after: after}
 		got, err := (graph.Analyzer{}).Analyze(during, g, in.Review)
@@ -358,7 +358,7 @@ func TestAnalyzerRejectsBrokenGraph(t *testing.T) {
 	g := build(t, in)
 	g.Meta.Completeness = contract.Completeness{Issues: true, Relations: true, Endpoints: true}
 	got := analyze(t, g, in.Review)
-	if got.Meta.Completeness.Endpoints || got.LongestChain.Reason != "incomplete" {
+	if got.Meta.Completeness.Endpoints {
 		t.Fatal("placeholder treated as complete", got)
 	}
 }

@@ -11,8 +11,9 @@ for (const file of readdirSync(fixtureRoot).filter(f => f.endsWith('.json'))) {
     const {projectSnapshots} = await snapshotModule;
     const expected = c.expected;
     const actual = projectSnapshots([expected], expected.selection, c.input.review);
-    for (const key of ['nodes', 'edges', 'counts', 'cycles', 'longestChain']) assert.deepEqual(actual[key], expected[key], key);
+    for (const key of ['nodes', 'edges', 'counts', 'cycles']) assert.deepEqual(actual[key], expected[key], key);
     assert.deepEqual(actual.meta, expected.meta);
+    assert.equal(Object.hasOwn(actual, 'longestChain'), false);
   });
 }
 test('cached All projects every recorded milestone combination without losing isolated issues', async () => {
@@ -21,7 +22,7 @@ test('cached All projects every recorded milestone combination without losing is
   for (const c of f.cases) {
     assert.equal(cache.missing(c.expected.selection), null);
     const actual = cache.project(c.expected.selection, c.input.review);
-    for (const key of ['nodes','edges','counts','cycles','longestChain']) assert.deepEqual(actual[key],c.expected[key],`${c.name}/${key}`);
+    for (const key of ['nodes','edges','counts','cycles']) assert.deepEqual(actual[key],c.expected[key],`${c.name}/${key}`);
   }
 });
 test('incremental cache enumerates only new milestones; context and partial data never count as coverage', async () => {
@@ -49,7 +50,7 @@ test('latest empty enumeration replaces earlier membership and refresh clears co
   cache.clear(); assert.deepEqual(cache.missing(all.selection),all.selection);
 });
 
-test('incrementally merged dependency scopes retain context, cycles, readiness and all tied chains', async () => {
+test('incrementally merged dependency scopes retain context, cycles, readiness', async () => {
   const {SnapshotCache,projectSnapshots} = await snapshotModule;
   for (const name of ['reference','cycles','tied-chains','workflow-states']) {
     const c = fixture(name).cases[0], all = structuredClone(c.expected);
@@ -64,7 +65,7 @@ test('incrementally merged dependency scopes retain context, cycles, readiness a
       pieces.forEach(s=>cache.add(s));
       assert.equal(cache.missing(selection),null);
       const expected=projectSnapshots([all],selection,c.input.review), actual=cache.project(selection,c.input.review);
-      for (const key of ['nodes','edges','counts','cycles','longestChain']) assert.deepEqual(actual[key],expected[key],name+'/'+key);
+      for (const key of ['nodes','edges','counts','cycles']) assert.deepEqual(actual[key],expected[key],name+'/'+key);
     }
   }
 });
@@ -95,8 +96,6 @@ test('older context arriving after a newer primary cannot close a reopened block
     const merged = cache.project(selection(['m1','m2']),undefined,order[1]);
     assert.equal(merged.nodes.find(n=>n.id==='a').issue.state.type,'unstarted');
     assert.equal(merged.nodes.find(n=>n.id==='b').readiness.status,'blocked');
-    assert.deepEqual(merged.longestChain.nodeIds,['a','b']);
-    assert.equal(merged.longestChain.length,2);
     cache.add(order[1]);
     assert.deepEqual(cache.project(selection(['m1','m2'])),merged,'Later toggles retain the fresher evidence');
   }

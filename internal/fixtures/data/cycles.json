@@ -411,13 +411,6 @@
             ]
           }
         ],
-        "longestChain": {
-          "status": "disabled",
-          "reason": "cyclic",
-          "length": 0,
-          "nodeIds": [],
-          "edgeIds": []
-        },
         "counts": {
           "primary": 4,
           "context": 0,

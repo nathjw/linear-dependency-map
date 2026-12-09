@@ -236,23 +236,6 @@ type Cycle struct {
 	NodeIDs []ID     `json:"nodeIds"`
 	EdgeIDs []string `json:"edgeIds"`
 }
-type ChainStatus string
-
-const (
-	ChainAvailable ChainStatus = "available"
-	ChainEmpty     ChainStatus = "empty"
-	ChainDisabled  ChainStatus = "disabled"
-)
-
-// NodeIDs and EdgeIDs are the union of ALL maximum-length paths (no exponential
-// enumeration). Length counts nodes; a single unfinished isolated issue is 1.
-type LongestChain struct {
-	Status  ChainStatus `json:"status"`
-	Reason  string      `json:"reason"`
-	Length  int         `json:"length"`
-	NodeIDs []ID        `json:"nodeIds"`
-	EdgeIDs []string    `json:"edgeIds"`
-}
 type Counts struct {
 	Primary     int `json:"primary"`
 	Context     int `json:"context"`
@@ -260,9 +243,8 @@ type Counts struct {
 }
 type MapSnapshot struct {
 	Graph
-	Cycles       []Cycle      `json:"cycles"`
-	LongestChain LongestChain `json:"longestChain"`
-	Counts       Counts       `json:"counts"`
+	Cycles []Cycle `json:"cycles"`
+	Counts Counts  `json:"counts"`
 }
 type MapRequest struct {
 	Selection Selection `json:"selection"`

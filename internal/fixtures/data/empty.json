@@ -124,13 +124,6 @@
         "nodes": [],
         "edges": [],
         "cycles": [],
-        "longestChain": {
-          "status": "empty",
-          "reason": "",
-          "length": 0,
-          "nodeIds": [],
-          "edgeIds": []
-        },
         "counts": {
           "primary": 0,
           "context": 0,

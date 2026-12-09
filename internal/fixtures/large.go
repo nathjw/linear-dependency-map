@@ -34,7 +34,6 @@ func Large() Fixture {
 			display = contract.DisplayBlocked
 		}
 		c.Expected.Nodes = append(c.Expected.Nodes, contract.Node{ID: i.ID, Scope: contract.ScopePrimary, Issue: &i, ContextReasons: []string{}, Readiness: r, DisplayStatus: display})
-		c.Expected.LongestChain.NodeIDs = append(c.Expected.LongestChain.NodeIDs, i.ID)
 		c.Positions[i.ID] = Position{X: 30 + (n%20)*180, Y: 30 + (n/20)*120}
 	}
 	for layer := 0; layer < 24; layer++ {
@@ -50,7 +49,6 @@ func Large() Fixture {
 				c.Input.Relations = append(c.Input.Relations, contract.Relation{ID: rid, Type: contract.RelationBlocks, IssueID: id(a), RelatedIssueID: id(b), ObservedVia: contract.Relations})
 				c.Expected.Edges = append(c.Expected.Edges, contract.Edge{ID: eid, Source: id(a), Target: id(b), RelationIDs: []contract.ID{rid}})
 				c.Expected.Nodes[b].Readiness.BlockerIDs = append(c.Expected.Nodes[b].Readiness.BlockerIDs, id(a))
-				c.Expected.LongestChain.EdgeIDs = append(c.Expected.LongestChain.EdgeIDs, eid)
 			}
 		}
 	}
@@ -63,12 +61,9 @@ func Large() Fixture {
 		}
 		return 0
 	})
-	slices.Sort(c.Expected.LongestChain.EdgeIDs)
 	for i := range c.Expected.Nodes {
 		slices.Sort(c.Expected.Nodes[i].Readiness.BlockerIDs)
 	}
 	c.Expected.Counts.Primary = 500
-	c.Expected.LongestChain.Status = contract.ChainAvailable
-	c.Expected.LongestChain.Length = 25
 	return f
 }

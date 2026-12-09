@@ -440,23 +440,6 @@
           }
         ],
         "cycles": [],
-        "longestChain": {
-          "status": "available",
-          "reason": "",
-          "length": 3,
-          "nodeIds": [
-            "a",
-            "b",
-            "c",
-            "d"
-          ],
-          "edgeIds": [
-            "a->b",
-            "a->c",
-            "b->d",
-            "c->d"
-          ]
-        },
         "counts": {
           "primary": 5,
           "context": 0,

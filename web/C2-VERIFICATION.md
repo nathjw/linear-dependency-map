@@ -16,7 +16,7 @@ Changes stay under `web`; no shared contract, backend or graph analysis changes.
 - The reference's dark surface, compact rounded cards, green/blue/purple/peach/
   grey palette and red incoming/green outgoing emphasis are retained. Additional
   labels distinguish cancelled, unknown, attention, context and cycle states.
-  Status/readiness/chain/cycle data come from the server without reclassification.
+  Status/readiness/cycle data come from the server without reclassification.
 - Started/review cards retain their colour and show blocker counts; uncertainty
   is explicit. External/unavailable cards are subdued and labelled. Long titles
   truncate on cards and remain complete in C1's panel and accessible card name.
@@ -33,9 +33,7 @@ Changes stay under `web`; no shared contract, backend or graph analysis changes.
 - Viewport responds to window/panel changes and supports vertical resizing.
   Resizing preserves the pin and recentres it. Same-geometry refreshes retain
   the camera; layout results from superseded scopes or cancelled jobs are ignored.
-- Amber highlights the server's union of all tied longest chains only when
-  analysis is available. Disabled/empty reasons and stale analysis are visible.
-  Pink edges and numbered badges identify server-reported cycles.
+- Pink edges and numbered badges identify server-reported cycles.
 
 ## Worker lifecycle and performance
 
@@ -46,8 +44,8 @@ before termination. A worker failure is explicit and retains the snapshot in the
 shell for retry/details. There is no selection-size limit or silent truncation.
 
 Small maps (≤120 nodes and ≤500 edges) use network-simplex to reduce layout width.
-Larger maps use the faster longest-path ranker. This is a placement optimisation,
-not the domain's longest-chain calculation; all nodes and edges remain present.
+Larger maps use the faster longest-path ranker. This is a placement optimisation;
+all nodes and edges remain present.
 
 Recorded machine: Intel Core i9-13900HX (32 logical CPUs), x86-64 Linux
 7.3.0-11-generic. Browser: Playwright Chromium **159.0.8154.6**, headless,
@@ -87,7 +85,7 @@ All **27 Chromium browser tests** pass: the 17 C1 scenarios plus C2 checks for:
 - Isolated/disconnected issues, cycles and self loops. Every cycle route's first
   and last point is verified against its original source and target boundaries.
 - Server-authoritative colours and blocker badges; external/unavailable cards;
-  partial snapshots; all tied chain branches and disabled/empty explanations.
+  partial snapshots; empty scopes and cycle explanations.
 - Pan, wheel/button zoom, fit, multiple search results, window/viewport resizing,
   same-geometry refresh, pin retention and mobile page width (390×844).
 - Cancellation and obsolete layout messages: a real worker's response is held
@@ -103,8 +101,7 @@ they were not treated as application failures.
 Visual inspection compared the supplied PNG/HTML with the reference overview
 and pinned-detail screenshots, plus cycle, external and large focused views.
 Placement is intentionally automatic, not the reference's manual tiers.
-The fixture's authoritative readiness changes OAUTH-17 to blocked; longest-chain
-highlights use unfinished issues/all ties, not the source's manually marked path.
+The fixture's authoritative readiness changes OAUTH-17 to blocked.
 Normal edges remain muted; pin/focus makes the direct arrows clearly visible.
 
 ## Reproduce

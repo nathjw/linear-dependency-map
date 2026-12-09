@@ -144,7 +144,7 @@ counts and an incomplete-data label. A small named footer marker identifies the
 milestone. Icons and labels distinguish states without colour.
 
 The sidebar has three collapsible sections: **Selected issue details**,
-**Status colours** (including the fetch timestamp), and **Milestones** (only those
+**Status colours** (the card and connector key), and **Milestones** (only those
 shown on the map). Collapsing issue details also clears the selected card;
 selecting a card opens its details again.
 Escape clears the pinned selection. Search matches identifier/title; pan, zoom
@@ -152,20 +152,20 @@ and Fit navigate the map. Actual Linear status names remain visible. A completed
 blocker clears its edge; cancelled, unknown or unreadable blockers require
 attention. Missing dependency evidence prevents a confident startable label.
 
-**Longest dependency chain** is equal-weight structural depth among selected
-unfinished issues, highlighting all ties. It excludes completed, cancelled and
-context nodes. It is not a duration estimate or scheduling critical path.
-Cycles and incomplete dependency data disable it with an explanation; cycles
-remain visible without reversing the meaning of arrows.
+Cycles remain visible with pink connectors and numbered card labels, preserving
+the original direction of arrows.
 
 **Load issues** applies your finished milestone selection. Complete milestone
 snapshots are cached in memory for the current team/project; adding milestones
 loads only those not yet cached, and removing or restoring cached milestones
-needs no server request. Cycles, readiness and longest chains are recalculated
+needs no server request. Cycles and readiness are recalculated
 for the selected scope. **Refresh** discards that cache and fetches the current
 selection again. Changing team/project or reloading the page clears the client
-cache. Check the fetch timestamp in **Status colours** and visible warnings: a failed refresh may retain a **stale** snapshot with its original
+cache. Hover over **Refresh** for fetch timestamps and check visible warnings: a failed refresh may retain a **stale** snapshot with its original
 time; **partial** means detected missing data, even if some cards look complete.
+Loading and completion icons appear beside **Refresh**; their tooltips and
+screen-reader announcements describe the current status. Sidebar sections remember
+their expanded/collapsed state across browser reloads when browser storage is available.
 Retry Refresh after restoring connectivity/access. Initial failures have no old
 map to show; authentication rejection requires credential repair. There is no
 background sync. Use one tab for loading: another tab can cancel active work.
