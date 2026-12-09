@@ -248,7 +248,21 @@ class DependencyMap {
       card.classList.toggle("in-cycle", Boolean(cycle));
       card.addEventListener("pointerenter", event => { if (event.pointerType !== "touch") { this.hovered = node.id; this.highlight(); } });
       card.addEventListener("pointerleave", () => { this.hovered = null; this.highlight(); });
-      card.addEventListener("focus", () => { this.focused = node.id; this.ensureVisible(node.id); this.highlight(); });
+      let pointerFocus = false;
+      card.addEventListener("pointerdown", event => {
+        if (event.button !== 0) return;
+        // Native focus can scroll a clipped card, and ensureVisible can pan/zoom
+        // it away from the pointer before mouseup. Keep the click target still.
+        event.preventDefault();
+        pointerFocus = true;
+        try { card.focus({preventScroll: true}); }
+        finally { pointerFocus = false; }
+      });
+      card.addEventListener("focus", () => {
+        this.focused = node.id;
+        if (!pointerFocus) this.ensureVisible(node.id);
+        this.highlight();
+      });
       card.addEventListener("click", () => this.selectIssue(node.id));
       this.cards.set(node.id, card); canvas.append(card);
     }

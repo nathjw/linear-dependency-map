@@ -76,10 +76,14 @@ as diagnostic evidence rather than a flaky machine-independent test threshold.
 
 ## Acceptance checks
 
-All **25 Chromium browser tests** pass: the 17 C1 scenarios plus C2 checks for:
+All **27 Chromium browser tests** pass: the 17 C1 scenarios plus C2 checks for:
 
 - Reference arrow direction, routed curves, direct-neighbour hover and keyboard
   focus, persistent pin, full titles and Escape focus return.
+- Real mouse down/up after Fit at less than 70% zoom and on a partially clipped
+  card. Pointer focus leaves the camera and viewport scroll stationary until
+  activation; subsequent Tab focus still reveals the card at readable scale.
+  Both click regressions failed before the pointer-focus fix and pass after it.
 - Isolated/disconnected issues, cycles and self loops. Every cycle route's first
   and last point is verified against its original source and target boundaries.
 - Server-authoritative colours and blocker badges; external/unavailable cards;

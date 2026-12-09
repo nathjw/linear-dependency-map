@@ -374,6 +374,54 @@ test('automatic reference layout preserves arrows, text, direct-neighbour hover/
   if (process.env.LDM_SCREENSHOTS) await page.locator('.map-section').screenshot({path: path.join(process.env.LDM_SCREENSHOTS, 'reference.png')});
 });
 
+test('real mouse click after Fit keeps the card stationary until activation; Tab still reveals cards', async t => {
+  const page = await open(t, 'reference'); await laidOut(page);
+  await page.locator('#fit-map').click();
+  await page.locator('#map').scrollIntoViewIfNeeded();
+  assert.ok(Number(await page.locator('#map').getAttribute('data-zoom')) < .7);
+  const card = await page.locator('#issue-i5').boundingBox(), map = await page.locator('#map').boundingBox();
+  assert.ok(Math.abs(card.x + card.width / 2 - map.x - map.width / 2) > 300, 'Choose a card far from the viewport centre');
+  const transform = await page.locator('.graph').getAttribute('style');
+  await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
+  await page.mouse.down();
+  const pressedTransform = await page.locator('.graph').getAttribute('style');
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'i5', 'The original mouse target activates on release');
+  assert.equal(pressedTransform, transform, 'Pointer-induced focus does not move the graph before mouseup');
+  assert.equal(await page.locator('#details').isVisible(), true);
+  await page.keyboard.press('Escape');
+  await page.locator('#fit-map').click();
+  await page.locator('#map').focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'issue-i1');
+  assert.ok(Number(await page.locator('#map').getAttribute('data-zoom')) >= .9);
+  await waitVisibleInMap(page, 'i1');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'i1');
+});
+
+test('real mouse click on a partially clipped card does not pan or scroll before activation', async t => {
+  const page = await open(t, 'reference'); await laidOut(page);
+  await page.locator('#issue-i14').focus();
+  await page.locator('#map').scrollIntoViewIfNeeded();
+  const map = await page.locator('#map').boundingBox(), card = await page.locator('#issue-i14').boundingBox();
+  const shift = map.x + map.width - 4 - (card.x + card.width / 2);
+  await page.mouse.move(map.x + 8, map.y + 8); await page.mouse.down();
+  await page.mouse.move(map.x + 8 + shift, map.y + 8); await page.mouse.up();
+  const clipped = await page.locator('#issue-i14').boundingBox();
+  assert.ok(clipped.x < map.x + map.width && clipped.x + clipped.width > map.x + map.width);
+  const transform = await page.locator('.graph').getAttribute('style');
+  await page.mouse.move((clipped.x + map.x + map.width - 2) / 2, clipped.y + clipped.height / 2);
+  await page.mouse.down();
+  const pressedTransform = await page.locator('.graph').getAttribute('style');
+  const scroll = await page.locator('#map').evaluate(map => [map.scrollLeft, map.scrollTop]);
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => window.ldm.getState().pinnedIssueId), 'i14');
+  assert.equal(pressedTransform, transform);
+  assert.deepEqual(scroll, [0, 0], 'Pointer focus does not scroll the clipped viewport');
+  assert.equal(await page.locator('#details').isVisible(), true);
+});
+
 test('cycles and self loops stay visible, labelled and directed to their original endpoints', async t => {
   const page = await open(t, 'cycles'); await laidOut(page);
   const f = fixtureData('cycles').cases[0].expected;
