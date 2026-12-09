@@ -93,11 +93,22 @@ try {
         try {
             $started = $process.Start()
             if (-not $started) { throw 'Fixture process did not start.' }
-            $line = $process.StandardOutput.ReadLineAsync()
-            if (-not $line.Wait(15000) -or $line.Result -notmatch '^http://127\.0\.0\.1:[0-9]+$') {
-                throw 'Fixture server did not publish a loopback URL.'
+            $startup = [Diagnostics.Stopwatch]::StartNew()
+            $startupLines = @()
+            $url = $null
+            while ($startup.ElapsedMilliseconds -lt 15000) {
+                $line = $process.StandardOutput.ReadLineAsync()
+                $remaining = [Math]::Max(1, 15000 - [int] $startup.ElapsedMilliseconds)
+                if (-not $line.Wait($remaining) -or $null -eq $line.Result) { break }
+                $startupLines += $line.Result
+                if ($line.Result -match '^http://127\.0\.0\.1:[0-9]+$') {
+                    $url = $line.Result
+                    break
+                }
             }
-            $url = $line.Result
+            if (-not $url) {
+                throw "Fixture server did not publish a loopback URL. Output: $($startupLines -join ' | ')"
+            }
             $response = Join-Path $temporary 'response'
             foreach ($asset in @('index.html', 'app.js', 'graph.js', 'layout-worker.js', 'style.css', 'graph.css', 'vendor/dagre-1.1.8.min.js')) {
                 Invoke-WebRequest -UseBasicParsing -Uri "$url/$asset" -OutFile $response -TimeoutSec 10
