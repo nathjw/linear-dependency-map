@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 # Windows amd64 package; no frontend toolchain or generated assets.
 [CmdletBinding()]
-param()
+param([switch] $ExactToolchain)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -35,9 +35,15 @@ try {
         [Environment]::SetEnvironmentVariable($name, $buildEnvironment[$name], 'Process')
     }
     $expected = 'go' + (Get-Content -LiteralPath '.go-version' -Raw).Trim()
+    $minimum = [version] $expected.Substring(2)
     $actual = Invoke-Go env GOVERSION
-    if ($actual -ne $expected) {
+    if ($ExactToolchain -and $actual -ne $expected) {
         throw "Build requires $expected on PATH; found $actual. See docs/build.md."
+    }
+    $actualVersion = if ($actual -match '^go[0-9]+\.[0-9]+\.[0-9]+$') { [version] $actual.Substring(2) } else { $null }
+    if (-not $actualVersion -or $actualVersion.Major -ne $minimum.Major -or
+        $actualVersion.Minor -ne $minimum.Minor -or $actualVersion -lt $minimum) {
+        throw "Build requires $expected or a newer patch in Go $($minimum.Major).$($minimum.Minor) on PATH; found $actual. See docs/build.md."
     }
 
     $moduleHashes = @{}

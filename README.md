@@ -6,7 +6,7 @@ CDN or frontend runtime is needed to run it.
 
 ## Build and start
 
-Target: **Linux amd64 desktop**, Go **1.27.1** to build. Live use requires a
+Target: **Linux amd64 desktop**, Go **1.27.1** for the Linux build. Live use requires a
 user-session Secret Service login keyring and a Linear personal key with Read
 permission. Other platforms have not been validated.
 
@@ -17,7 +17,8 @@ bash scripts/build.sh
 ```
 
 The build also produces `bin/ldm-linux-amd64.tar.gz` with guides, licences and
-checksums. Windows users can build with PowerShell 5.1 or newer:
+checksums. Windows users can build with PowerShell 5.1 or newer and Go 1.27.1
+or a newer 1.27 patch release:
 
 ```powershell
 .\scripts\build.ps1
