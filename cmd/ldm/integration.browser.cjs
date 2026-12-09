@@ -90,9 +90,10 @@ test('assembled authenticated services render real analysis, direct details, ref
   assert.equal(await page.locator('.card').count(), expected.nodes.length);
   assert.equal(await page.locator('.edge').count(), expected.edges.length);
   await page.locator('#issue-i14').focus();
+  assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), 0, 'Focus alone does not select');
+  await page.keyboard.press('Enter');
   assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), expected.edges.filter(e => e.target === 'i14').length);
   assert.equal(await page.locator('.edge[data-highlight=outgoing]').count(), expected.edges.filter(e => e.source === 'i14').length);
-  await page.keyboard.press('Enter');
   assert.equal(await page.locator('#detail-title').innerText(), expected.nodes.find(n => n.id === 'i14').issue.title);
   assert.equal(await page.locator('#details').isVisible(), true);
   await page.locator('#refresh').click();

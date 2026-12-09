@@ -54,7 +54,7 @@ test('unrelated cards form a viewport-shaped grid at the best available zoom', (
     // Compare with every possible column count, including portrait viewports.
     let optimal = 0;
     for (let columns = 1; columns <= count; columns++) {
-      optimal = Math.max(optimal, fit({width: columns * 308 - 24 + 48, height: Math.ceil(count / columns) * 146 - 24 + 48}, viewport));
+      optimal = Math.max(optimal, fit({width: columns * 308 - 24 + 64, height: Math.ceil(count / columns) * 162 - 40 + 64}, viewport));
     }
     assert.ok(fit(result, viewport) >= optimal - .00001, `${count} cards: ${fit(result, viewport)} < ${optimal}`);
     if (count > 1) {

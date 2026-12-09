@@ -55,6 +55,7 @@
         <button id="previous-match" type="button" aria-label="Previous result" disabled>↑</button>
         <button id="next-match" type="button" aria-label="Next result" disabled>↓</button>
       </div>
+      <label class="visibility-control"><input id="focus-view" type="checkbox" checked>Focus view</label>
       <label class="visibility-control"><input id="show-context" type="checkbox">Show external context</label>
       <label class="visibility-control"><input id="show-canceled" type="checkbox">Show cancelled and duplicate</label>
       <div class="refresh-controls">
@@ -94,9 +95,9 @@
             </div>
             <p class="key-label">Connectors · blocker → blocked issue</p>
             <div class="legend connector-legend" aria-label="Dependency connectors">
-              <span class="incoming-key">Direct blockers</span><span class="outgoing-key">Directly unblocks</span><span class="cycle-key">Cycle</span>
+              <span class="incoming-key">Prerequisite</span><span class="outgoing-key">Depends on selection</span><span class="satisfied-key">Done prerequisite (dashed)</span><span class="cycle-key">Cycle</span>
             </div>
-            <p id="map-help" class="hint">Pan: drag / arrow keys · Zoom: wheel / +/−<br>Fit: Home · Details: select issue · Clear: Esc</p>
+            <p id="map-help" class="hint">Pan: drag / arrow keys · Zoom: wheel / +/−<br>Fit: Home · Details: select issue · Clear: Esc or empty map space<br>Focus view fades issues outside the selection’s direct relationships.</p>
           </div>
         </details>
         <details id="milestone-key" class="sidebar-section" open>

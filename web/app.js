@@ -13,11 +13,16 @@ function readVisibility() {
     return {showContext: saved?.showContext === true, showCanceled: saved?.showCanceled === true};
   } catch { return {showContext: false, showCanceled: false}; }
 }
+const viewKey = "ldm.view.v1";
+function readView() {
+  try { return {focusView: JSON.parse(localStorage.getItem(viewKey))?.focusView !== false}; }
+  catch { return {focusView: true}; }
+}
 const state = {
   scopeCollapsed: false, projectQuery: "", teams: [], projects: [], milestones: [], teamId: "", projectId: "", milestoneSelection: emptyMilestones(),
   teamsReady: false, projectsReady: false, milestonesReady: false, selection: null,
   snapshot: null, snapshotReceivedAt: null, pinnedIssueId: null, query: "", matchingIds: [],
-  visibility: readVisibility(), visibleSnapshot: null,
+  visibility: readVisibility(), view: readView(), visibleSnapshot: null,
   phase: "loading", pending: "startup", message: "Loading teams and saved preferences…",
   error: "", stale: false, selectorWarnings: {}, restoreNotice: "", preferenceNotice: "",
   identity: null, source: "", demo: null,
@@ -452,7 +457,8 @@ function render() {
   $("milestone-legend").replaceChildren(...milestones.map(m => {
     const item = textElement("span", m.name); item.style.setProperty("--fill", milestoneColour(m.id)); return item;
   }));
-  renderMap($("map"), {...state, snapshot: state.visibleSnapshot}, selectIssue, scopePrompt());
+  $("focus-view").checked = state.view.focusView;
+  renderMap($("map"), {...state, snapshot: state.visibleSnapshot}, selectIssue, clearPinnedIssue, scopePrompt());
   renderDetails();
 }
 function safeLinearURL(value) {
@@ -506,7 +512,7 @@ function renderDetails() {
     } else content.append(textElement("p", "A safe Linear link is unavailable.", "hint"));
   }
   const uncertain = node.scope !== "primary" || state.stale || !Object.values(state.snapshot.meta.completeness).every(Boolean);
-  for (const [title, direction] of [["Direct blockers", "incoming"], ["Directly unblocked issues", "outgoing"]]) {
+  for (const [title, direction] of [["Direct prerequisites", "incoming"], ["Direct dependents", "outgoing"]]) {
     content.append(textElement("h3", title));
     const ids = [...new Set(state.snapshot.edges.filter(e => direction === "incoming" ? e.target === node.id : e.source === node.id).map(e => direction === "incoming" ? e.source : e.target))];
     if (!ids.length) content.append(textElement("p", uncertain ? "None recorded in the available data; this does not confirm there are none." : "None recorded within API visibility.", "hint"));
@@ -517,14 +523,15 @@ function renderDetails() {
       button.type = "button";
       button.append(textElement("strong", neighbor?.issue?.identifier || "Unavailable issue"),
         textElement("span", neighbor?.issue?.title || "Known endpoint cannot be read"),
-        textElement("small", `${neighbor?.issue?.state.name || "Status unknown"} · ${neighbor?.scope || "unavailable"}`));
+        textElement("small", `${neighbor?.issue?.state.name || "Status unknown"} · ${neighbor?.scope || "unavailable"}`),
+        textElement("small", direction === "incoming" ? (neighbor?.issue?.state.type === "completed" ? "Prerequisite · Done / satisfied" : "Prerequisite of selection") : "Depends on selection"));
       button.disabled = !neighbor || !isVisible(neighbor);
       if (neighbor && !isVisible(neighbor)) button.append(textElement("small", "Hidden by visibility filters"));
       button.addEventListener("click", () => selectIssue(id)); li.append(button); list.append(li);
     }
     content.append(list);
   }
-  content.append(textElement("p", "Arrows mean blocker → blocked issue. “Unblocked” describes the relation, not a guarantee that an issue is ready to start.", "hint"));
+  content.append(textElement("p", "Arrows mean prerequisite → dependent. A dependent may have other blockers; this relationship does not guarantee readiness.", "hint"));
   if (focused) heading.focus({preventScroll: true});
 }
 
@@ -537,6 +544,11 @@ $("milestone-options").addEventListener("change", e => changeMilestone(e.target.
 $("search").addEventListener("input", e => setSearch(e.target.value));
 $("show-context").addEventListener("change", e => changeVisibility("showContext", e.target.checked));
 $("show-canceled").addEventListener("change", e => changeVisibility("showCanceled", e.target.checked));
+$("focus-view").addEventListener("change", e => {
+  state.view.focusView = e.target.checked;
+  try { localStorage.setItem(viewKey, JSON.stringify(state.view)); } catch { /* The current view still works without storage. */ }
+  emit();
+});
 $("issue-details").addEventListener("toggle", () => {
   if (!$("issue-details").open) clearPinnedIssue({restoreFocus: false});
 });
