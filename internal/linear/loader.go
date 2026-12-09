@@ -246,7 +246,10 @@ func (c *Client) Load(ctx context.Context, selection contract.Selection) (contra
 		e := c.query(ctx, endpointQuery, map[string]any{"id": endpoints[n]}, &data)
 		hydrated[n] = endpointResult{data.Issue, e}
 		// Permission denial for an individual endpoint is local missing evidence.
-		// There is no retry; other endpoints may still be readable.
+		// Authentication failure invalidates the whole load and stops other work.
+		if errors.Is(e, ErrRejected) {
+			return e
+		}
 		return nil
 	})
 	if err != nil {

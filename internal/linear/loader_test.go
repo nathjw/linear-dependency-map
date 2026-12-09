@@ -285,7 +285,7 @@ func TestMembershipRevalidatedBeforeIssues(t *testing.T) {
 	}
 }
 func TestMissingIssueFieldsAndRelationPagesStayPartial(t *testing.T) {
-	for _, problem := range []string{"missing-state", "missing-nullable", "graphql-issues", "relation-page-error", "repeated-cursor", "missing-page-info", "null-relation"} {
+	for _, problem := range []string{"missing-state", "missing-nullable", "graphql-issues", "permission-issues", "relation-page-error", "repeated-cursor", "missing-page-info", "null-relation"} {
 		t.Run(problem, func(t *testing.T) {
 			c := fakeClient(t, func(w http.ResponseWriter, r queryRequest) {
 				if selectorFixture(t, w, r) {
@@ -300,8 +300,12 @@ func TestMissingIssueFieldsAndRelationPagesStayPartial(t *testing.T) {
 						delete(issue, "projectMilestone")
 					}
 					data := map[string]any{"issues": connectionJSON([]any{issue}, "")}
-					if problem == "graphql-issues" {
-						_ = json.NewEncoder(w).Encode(map[string]any{"data": data, "errors": []any{map[string]any{"message": "lin_api_CANARY"}}})
+					if problem == "graphql-issues" || problem == "permission-issues" {
+						code := "INTERNAL_ERROR"
+						if problem == "permission-issues" {
+							code = "FORBIDDEN"
+						}
+						_ = json.NewEncoder(w).Encode(map[string]any{"data": data, "errors": []any{map[string]any{"message": "lin_api_CANARY", "extensions": map[string]any{"code": code}}}})
 						return
 					}
 					respond(w, data)
@@ -400,6 +404,46 @@ func TestSelectorPartialSuccessAndMalformedPagination(t *testing.T) {
 			})
 			got, err := c.Teams(context.Background())
 			if err != nil || got.Meta.Completeness.Complete() || len(got.Data) != 1 || len(got.Meta.Warnings) == 0 {
+				t.Fatal(got, err)
+			}
+		})
+	}
+}
+
+func TestEndpointPermissionIsLocalButAuthenticationStopsLoad(t *testing.T) {
+	for _, status := range []int{401, 403} {
+		t.Run(fmt.Sprint(status), func(t *testing.T) {
+			c := fakeClient(t, func(w http.ResponseWriter, r queryRequest) {
+				if strings.Contains(r.Query, "LDMEndpoint") {
+					w.WriteHeader(status)
+					fmt.Fprint(w, "lin_api_CANARY")
+					return
+				}
+				if selectorFixture(t, w, r) {
+					return
+				}
+				if strings.Contains(r.Query, "LDMIssues") {
+					respond(w, map[string]any{"issues": connectionJSON([]any{rawTestIssue("a", "team", "started", nil)}, "")})
+					return
+				}
+				view := "relations"
+				if strings.Contains(r.Query, "LDMInverseRelations") {
+					view = "inverseRelations"
+				}
+				rows := []any{}
+				if view == "relations" {
+					rows = append(rows, relation("r", "blocks", "a", "external"))
+				}
+				respond(w, map[string]any{"issue": map[string]any{view: connectionJSON(rows, "")}})
+			})
+			got, err := c.Load(context.Background(), selection())
+			if status == 401 {
+				if !errors.Is(err, ErrRejected) {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err != nil || got.Meta.Completeness.Endpoints || len(got.Unavailable) != 1 || len(got.Issues) != 1 {
 				t.Fatal(got, err)
 			}
 		})

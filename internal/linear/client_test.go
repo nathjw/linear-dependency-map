@@ -24,10 +24,11 @@ func TestQueryErrorsRetriesAndRedaction(t *testing.T) {
 		want     error
 	}{
 		{"http authentication", 401, "lin_api_CANARY", 1, "", ErrRejected},
-		{"http permission", 403, "lin_api_CANARY", 1, "", ErrRejected},
-		{"graphql permission", 200, `{"errors":[{"message":"lin_api_CANARY","extensions":{"code":"FORBIDDEN"}}]}`, 1, "", ErrRejected},
+		{"http permission", 403, "lin_api_CANARY", 1, "", errPermission},
+		{"graphql permission", 200, `{"errors":[{"message":"lin_api_CANARY","extensions":{"code":"FORBIDDEN"}}]}`, 1, "", errPermission},
 		{"graphql authentication", 200, `{"errors":[{"extensions":{"code":"UNAUTHENTICATED"}}]}`, 1, "", ErrRejected},
 		{"graphql error", 200, `{"errors":[{"message":"lin_api_CANARY"}]}`, 1, "", ErrRequest},
+		{"permission partial", 200, `{"data":{"value":"safe"},"errors":[{"message":"lin_api_CANARY","extensions":{"code":"FORBIDDEN"}}]}`, 1, "", errPartial},
 		{"graphql partial", 200, `{"data":{"value":"safe"},"errors":[{"message":"lin_api_CANARY"}]}`, 1, "", errPartial},
 		{"rate http", 429, `{"errors":[{"extensions":{"code":"RATELIMITED"}}]}`, 3, "0", ErrRequest},
 		{"rate graphql", 200, `{"errors":[{"extensions":{"code":"RATELIMITED"}}]}`, 3, "0", ErrRequest},

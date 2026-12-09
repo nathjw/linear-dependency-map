@@ -16,9 +16,10 @@ import (
 )
 
 var (
-	ErrRequest   = errors.New("unable to load Linear data")
-	ErrSelection = errors.New("selection is not accessible or no longer belongs to the selected scope")
-	errPartial   = errors.New("Linear returned incomplete data")
+	ErrRequest    = errors.New("unable to load Linear data")
+	ErrSelection  = errors.New("selection is not accessible or no longer belongs to the selected scope")
+	errPartial    = errors.New("Linear returned incomplete data")
+	errPermission = errors.New("Linear resource is not readable")
 )
 
 // Client owns one immutable credential for the lifetime of a server. Construct a
@@ -110,8 +111,11 @@ func (c *Client) query(ctx context.Context, query string, variables map[string]a
 		}
 		data, readErr := io.ReadAll(io.LimitReader(resp.Body, maxResponse+1))
 		resp.Body.Close()
-		if resp.StatusCode == 401 || resp.StatusCode == 403 {
+		if resp.StatusCode == 401 {
 			return ErrRejected
+		}
+		if resp.StatusCode == 403 {
+			return errPermission
 		}
 		var envelope struct {
 			Data   json.RawMessage `json:"data"`
@@ -123,17 +127,23 @@ func (c *Client) query(ctx context.Context, query string, variables map[string]a
 		}
 		valid := readErr == nil && len(data) <= maxResponse && json.Unmarshal(data, &envelope) == nil
 		rate := resp.StatusCode == 429
+		permission := false
 		if valid {
 			for _, e := range envelope.Errors {
 				switch strings.ToUpper(e.Extensions.Code) {
-				case "UNAUTHENTICATED", "AUTHENTICATION_ERROR", "FORBIDDEN", "PERMISSION_DENIED":
+				case "UNAUTHENTICATED", "AUTHENTICATION_ERROR":
 					return ErrRejected
+				case "FORBIDDEN", "PERMISSION_DENIED":
+					permission = true
 				case "RATELIMITED", "RATE_LIMITED":
 					rate = true
 				}
 			}
 		}
-		retry := rate || resp.StatusCode == 502 || resp.StatusCode == 503 || resp.StatusCode == 504
+		if permission && (len(envelope.Data) == 0 || string(envelope.Data) == "null") {
+			return errPermission
+		}
+		retry := !permission && (rate || resp.StatusCode == 502 || resp.StatusCode == 503 || resp.StatusCode == 504)
 		if retry && attempt < 2 {
 			delay := retryDelay(resp.Header, attempt, time.Now())
 			// Do not retry earlier than an upstream hint. Long waits end this attempt;
