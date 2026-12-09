@@ -66,7 +66,23 @@ try {
         throw 'Packaged executable differs from bin/ldm.exe.'
     }
 
+    $expected = 'go' + (Get-Content -LiteralPath (Join-Path $root '.go-version') -Raw).Trim()
+    $toolchain = (Get-Content -LiteralPath (Join-Path $package 'BUILDINFO.txt'))[0] -replace '^Toolchain: ', ''
+    if ($toolchain -eq $expected) {
+        & $build -ExactToolchain
+    } else {
+        $failure = $null
+        try { & $build -ExactToolchain } catch { $failure = $_ }
+        if (-not $failure -or $failure.ToString() -notlike "*Build requires $expected on PATH; found $toolchain*") {
+            throw 'Exact toolchain mode did not reject the newer patch release.'
+        }
+    }
+    Assert-CallerState
+
     Assert-RejectedInput (Join-Path $root '.go-version') '0.0.0' 'Build requires go0.0.0'
+    $installedVersion = [version] $toolchain.Substring(2)
+    $newerMinimum = "$($installedVersion.Major).$($installedVersion.Minor).$($installedVersion.Build + 1)"
+    Assert-RejectedInput (Join-Path $root '.go-version') $newerMinimum "Build requires go$newerMinimum"
     Assert-RejectedInput (Join-Path $root 'web/vendor/dagre-LICENSE') 'damaged asset' 'Asset checksum mismatch'
     Assert-RejectedInput (Join-Path $root 'cmd/ldm/main.go') 'invalid Go source' 'go build'
     $afterFailures = @($outputs | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash })

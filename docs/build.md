@@ -72,13 +72,14 @@ runtime asset-path dependency causes failure.
 
 ## Windows
 
-Use **Windows PowerShell 5.1** or **PowerShell 7** with **Go 1.27.1** on PATH.
+Use **Windows PowerShell 5.1** or **PowerShell 7** with **Go 1.27.1 or a newer
+1.27 patch release** (such as 1.27.4) on PATH.
 Install the Windows amd64 Go distribution from the
 [official version archive](https://go.dev/dl/#go1.27.1) and open a new terminal.
 No Bash, GNU utilities, Node, Python or C compiler is required.
 
 ```powershell
-go version                            # go1.27.1 windows/amd64
+go version                            # e.g. go1.27.4 windows/amd64
 .\scripts\build.ps1
 .\bin\ldm.exe help
 .\bin\ldm.exe serve --fixture reference --no-open
@@ -93,11 +94,24 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
 
 The script can be invoked from any directory. It restores the caller's working
 directory and Go environment variables, even after a failed build. It uses the
-same exact-version, module and asset checks as the Linux script, with
+same module and asset checks as the Linux script, with
 `GOOS=windows`, `GOARCH=amd64`, `GOAMD64=v1` and `CGO_ENABLED=0`.
 The pinned asset files retain their original bytes on Windows Git checkouts.
 For offline builds after populating the module cache, set `$env:GOPROXY = 'off'`
 before running the script.
+
+The version in `.go-version` is the minimum patch release for Windows builds.
+Older versions, prereleases and different major/minor versions are rejected;
+the script does not download or select another Go toolchain. `BUILDINFO.txt`
+records the version actually used. To require the exact pinned toolchain for
+reproducible builds, use:
+
+```powershell
+.\scripts\build.ps1 -ExactToolchain
+```
+
+The Linux script still requires the exact pinned version. Builds made with
+different Go patch releases are not expected to produce identical binaries.
 
 Outputs are `bin/ldm.exe` and `bin/ldm-windows-amd64.zip`. The ZIP contains a
 `ldm-windows-amd64` directory with the executable, guides, licences, module
