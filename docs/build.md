@@ -96,7 +96,13 @@ The script can be invoked from any directory. It restores the caller's working
 directory and Go environment variables, even after a failed build. It uses the
 same module and asset checks as the Linux script, with
 `GOOS=windows`, `GOARCH=amd64`, `GOAMD64=v1` and `CGO_ENABLED=0`.
-The pinned asset files retain their original bytes on Windows Git checkouts.
+The pinned asset files retain their original bytes on new Windows Git checkouts.
+An older checkout may still contain CRLF line endings. If an asset's checksum
+differs, the script converts CRLF pairs to LF in memory and checks the pinned
+digest again. Only an exact match is written back to that asset before building,
+so the executable and package contain the original pinned bytes. Other changes
+still stop the build and leave the mismatched file untouched; inspect or restore
+that file from a trusted source rather than changing the checksum manifest.
 For offline builds after populating the module cache, set `$env:GOPROXY = 'off'`
 before running the script.
 
