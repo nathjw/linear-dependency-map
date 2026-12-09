@@ -17,7 +17,16 @@ bash scripts/build.sh
 ```
 
 The build also produces `bin/ldm-linux-amd64.tar.gz` with guides, licences and
-checksums. To try embedded demonstration data without a key:
+checksums. Windows users can build with PowerShell 5.1 or newer:
+
+```powershell
+.\scripts\build.ps1
+.\bin\ldm.exe serve --fixture reference --no-open
+```
+
+This produces `bin/ldm.exe` and `bin/ldm-windows-amd64.zip`. See the
+[Windows build instructions](docs/build.md#windows) for prerequisites and
+validation limits. To try embedded demonstration data on Linux without a key:
 
 ```sh
 ./bin/ldm serve --fixture reference --no-open

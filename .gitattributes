@@ -1,0 +1,4 @@
+# These pinned assets must match scripts/assets.sha256 on Windows checkouts too.
+web/vendor/dagre-1.1.8.min.js -text
+web/vendor/dagre-LICENSE -text
+web/vendor/graphlib-LICENSE -text

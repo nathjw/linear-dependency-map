@@ -1,4 +1,6 @@
-# Reproducible local build
+# Local builds
+
+## Linux
 
 Build on Linux with **Go 1.27.1** on PATH, Bash, GNU coreutils/findutils, GNU tar
 and gzip. The exact Go version is pinned in `.go-version` and `go.mod`; the build
@@ -68,6 +70,57 @@ fixture map API, and checks SIGTERM/Ctrl-C shutdown and restart on the same port
 It does not use the user's credentials or desktop keyring. A missing embed or a
 runtime asset-path dependency causes failure.
 
+## Windows
+
+Use **Windows PowerShell 5.1** or **PowerShell 7** with **Go 1.27.1** on PATH.
+Install the Windows amd64 Go distribution from the
+[official version archive](https://go.dev/dl/#go1.27.1) and open a new terminal.
+No Bash, GNU utilities, Node, Python or C compiler is required.
+
+```powershell
+go version                            # go1.27.1 windows/amd64
+.\scripts\build.ps1
+.\bin\ldm.exe help
+.\bin\ldm.exe serve --fixture reference --no-open
+```
+
+If local script execution is disabled, invoke the reviewed script with a
+process-only policy override (subject to your organisation's Group Policy):
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
+```
+
+The script can be invoked from any directory. It restores the caller's working
+directory and Go environment variables, even after a failed build. It uses the
+same exact-version, module and asset checks as the Linux script, with
+`GOOS=windows`, `GOARCH=amd64`, `GOAMD64=v1` and `CGO_ENABLED=0`.
+The pinned asset files retain their original bytes on Windows Git checkouts.
+For offline builds after populating the module cache, set `$env:GOPROXY = 'off'`
+before running the script.
+
+Outputs are `bin/ldm.exe` and `bin/ldm-windows-amd64.zip`. The ZIP contains a
+`ldm-windows-amd64` directory with the executable, guides, licences, module
+records, `ASSETS.sha256`, `BUILDINFO.txt` and `SHA256SUMS`. Keep the licence
+records when distributing it. Each checksum uses a path relative to that
+directory; `ASSETS.sha256` instead describes the source checkout's assets.
+The executable embeds its runtime assets and needs no build tools at runtime.
+
+ZIP entries have sorted paths and fixed timestamps/attributes. Repeat builds
+with identical source bytes and the same Go and PowerShell/.NET versions can
+be compared using:
+
+```powershell
+Get-FileHash .\bin\ldm.exe, .\bin\ldm-windows-amd64.zip -Algorithm SHA256
+```
+
+Archive equality across different .NET versions or different checkout line
+endings is not promised. The Linux `verify-package.py` shutdown/pipe checks are
+Linux-only. Windows CI checks packaging and fixture startup; authenticated live
+Linear use and Windows credential storage still require desktop validation.
+Run `.\scripts\test-build.ps1` from a Windows checkout for the package and fixture
+smoke checks used by CI, including repeatability and failed-build preservation.
+
 ## Development checks
 
 ```sh
@@ -90,5 +143,5 @@ The opt-in real keyring smoke command and live-validation procedure remain in
 [I1's evidence](i1-integration.md). Do not supply a real API key to tests.
 
 [I2 completion notes](i2-packaging.md) record exact platform, commands and results.
-Only Linux amd64 is packaged/supported here; cross-compilation alone is not
-evidence of runtime/keyring support elsewhere.
+Linux amd64 remains the validated live-operation target. Windows amd64 packaging
+does not establish authenticated runtime/keyring support on Windows.
