@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -125,6 +126,8 @@ func TestShellCompletion(t *testing.T) {
 		{[]string{"__completeNoDesc", "serve", "--fixture", "ref"}, strings.Join(fixtures.Names(), "\n") + "\n:4\n"},
 		{[]string{"__completeNoDesc", "serve", "--fixture=ref"}, strings.Join(fixtures.Names(), "\n") + "\n:4\n"},
 		{[]string{"__completeNoDesc", "serve", "--port", ""}, ":4\n"},
+		{[]string{"__completeNoDesc", "serve", "-p", ""}, ":4\n"},
+		{[]string{"__completeNoDesc", "serve", "--no-open", "--fixture", ""}, strings.Join(fixtures.Names(), "\n") + "\n:4\n"},
 		{[]string{"__completeNoDesc", "auth", "set", ""}, ":4\n"},
 		{[]string{"__completeNoDesc", "help", "auth", "s"}, "set\n:4\n"},
 		{[]string{"__completeNoDesc", "auth", "s"}, "set\n:4\n"},
@@ -166,13 +169,23 @@ func TestCompletionRedactionProcess(t *testing.T) {
 		{"__complete", "auth", "set", secret, ""},
 		{"__complete", "completion", "bash", secret, ""},
 		{"__complete", "serve", "--fixture", secret, "--port", "--no"},
+		{"__complete", "serve", "--fixture", "--" + secret, ""},
+		{"__complete", "serve", "--fixture", secret, "--fixture", "--port", ""},
 		{"--help=false", "__complete", "serve", "--port", secret, ""},
 	} {
 		cmd := exec.Command(os.Args[0], append([]string{"-test.run=^TestCompletionRedactionProcess$", "--"}, args...)...)
-		cmd.Env = append(os.Environ(), "LDM_TEST_COMPLETION=1")
+		debugPath := filepath.Join(t.TempDir(), "completion.log")
+		cmd.Env = append(os.Environ(), "LDM_TEST_COMPLETION=1", "BASH_COMP_DEBUG_FILE="+debugPath)
 		output, err := cmd.CombinedOutput()
 		if err != nil || strings.Contains(string(output), secret) || !strings.Contains(string(output), ":5\n") {
 			t.Errorf("completion %q: %v, output %q", args, err, output)
+		}
+		debug, err := os.ReadFile(debugPath)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			t.Fatal(err)
+		}
+		if bytes.Contains(debug, []byte(secret)) {
+			t.Errorf("completion %q leaked a secret to the debug log", args)
 		}
 	}
 }

@@ -231,19 +231,40 @@ func (a application) validCompletion(args []string) bool {
 	}
 	cmd.InitDefaultHelpFlag()
 	word := args[len(args)-1]
-	if err := cmd.ParseFlags(remaining); err != nil {
-		var missing *pflag.ValueRequiredError
-		if !errors.As(err, &missing) || strings.HasPrefix(word, "-") {
+	// Cobra interprets the last flag-shaped token as a completion target,
+	// even when pflag would consume it as a preceding string flag's value.
+	// Validate that target and parse the arguments Cobra will actually use.
+	if strings.HasPrefix(word, "-") {
+		if name, _, hasValue := strings.Cut(word, "="); hasValue && completionFlag(cmd, name) == nil {
 			return false
 		}
-		// Completing a value after a known flag is expected.
-	}
-	if strings.HasPrefix(word, "-") && strings.Contains(word, "=") {
-		name, _, _ := strings.Cut(word, "=")
-		if strings.HasPrefix(name, "--") {
-			return cmd.Flags().Lookup(strings.TrimPrefix(name, "--")) != nil
+	} else if len(remaining) > 0 {
+		previous := remaining[len(remaining)-1]
+		if previous != "--" && len(previous) > 1 && strings.HasPrefix(previous, "-") && !strings.Contains(previous, "=") {
+			flag := completionFlag(cmd, previous)
+			if flag == nil {
+				return false
+			}
+			if flag.NoOptDefVal == "" {
+				// A value-taking flag is removed while its value is completed.
+				// A boolean flag remains part of the parsed command line.
+				remaining = remaining[:len(remaining)-1]
+			}
 		}
-		return len(name) == 2 && cmd.Flags().ShorthandLookup(name[1:]) != nil
+	}
+	if err := cmd.ParseFlags(remaining); err != nil {
+		return false
 	}
 	return cmd.ValidateArgs(cmd.Flags().Args()) == nil
+}
+
+func completionFlag(cmd *cobra.Command, token string) *pflag.Flag {
+	if strings.HasPrefix(token, "--") {
+		return cmd.Flags().Lookup(token[2:])
+	}
+	if len(token) > 1 && token[0] == '-' {
+		// Cobra targets the last shorthand in a group for value completion.
+		return cmd.Flags().ShorthandLookup(token[len(token)-1:])
+	}
+	return nil
 }
