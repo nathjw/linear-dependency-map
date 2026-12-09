@@ -77,6 +77,17 @@ unlock/permission prompt. There is no plaintext/passphrase fallback or OAuth.
 Linux is this slice's acceptance platform; other desktops need their own smoke
 checks before support is claimed.
 
+The pinned provider does not support cancellation during an unlock prompt. Each
+OS keyring call therefore runs in a short-lived subprocess of the same executable.
+Ctrl-C, SIGTERM or context cancellation terminates the helper and waits for it to
+exit before the store releases its lock. No abandoned provider goroutine can
+resume a set/delete after another credential operation starts. Unix helpers use
+a private process group so provider subprocesses are terminated together; Linux
+also kills the helper if its parent dies. Requests and keys use private pipes,
+never command arguments, environment variables or temporary files. As with any
+interrupted write, cancellation can happen after a provider has already committed;
+the existing orphan-key and clear-retry recovery rules still apply.
+
 ## Verification and I1 desktop check
 
 Automated tests use temporary stores, fake keyrings, a fake Linear HTTP endpoint,
@@ -87,6 +98,13 @@ concurrent mutation refusal, process-exit lock release, private Unix permissions
 non-secret preference preservation, terminal echo/restoration, occupied/custom
 ports, browser failure/no-open, and cancellation. Tests never require a real
 Linear API key or write the user's application credential.
+
+Keyring cancellation tests start blocked provider subprocesses for Get, Set and
+Delete, then cancel after entry and verify process exit and store-lock reuse.
+`TestOSKeyringCancelsUnansweredPrompt` additionally exercises the pinned provider
+against a private fake Secret Service when `dbus-daemon` is installed. That test
+is skipped in the A1 worker environment, where `dbus-daemon` is absent; the
+deterministic subprocess and store-lock tests run without it.
 
 ```sh
 go test -race -timeout=60s ./...
