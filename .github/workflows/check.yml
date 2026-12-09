@@ -24,7 +24,7 @@ jobs:
       - run: npm ci --prefix web/tests
       - run: npx playwright install --with-deps chromium
         working-directory: web/tests
-      - run: node --test web/tests/snapshot.test.cjs web/tests/browser.test.cjs cmd/ldm/integration.browser.cjs
+      - run: node --test web/tests/snapshot.test.cjs web/tests/layout.test.cjs web/tests/browser.test.cjs cmd/ldm/integration.browser.cjs
   windows-build:
     runs-on: windows-latest
     strategy:

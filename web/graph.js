@@ -140,7 +140,8 @@ class DependencyMap {
         this.feedback("empty", "");
       } else {
         this.nodes = state.snapshot.nodes.map(node => ({id: node.id, width: 284,
-          height: 122 + (badges(node, this.cycleNodes.get(node.id)).length ? 24 : 0)}));
+          height: 122 + (badges(node, this.cycleNodes.get(node.id)).length ? 24 : 0),
+          displayStatus: node.displayStatus, group: node.issue?.milestoneId ?? ""}));
         const key = JSON.stringify([state.snapshot.selection, this.nodes, state.snapshot.edges.map(e => [e.id, e.source, e.target])]);
         if (key !== this.geometryKey) {
           const scope = JSON.stringify(state.snapshot.selection);
@@ -179,6 +180,12 @@ class DependencyMap {
     this.root.replaceChildren(text("p", "Arranging every issue. You can cancel layout or change the scope."));
     this.started = fromArrival ? this.state.snapshotReceivedAt ?? performance.now() : performance.now();
     this.stage = "Loading layout engine";
+    // Measure the usable map without temporary progress controls, which wrap
+    // the feedback bar and otherwise make every Fit look like a resize.
+    $("layout-status").textContent = "";
+    $("cancel-layout").hidden = true; $("retry-layout").hidden = true;
+    this.controls();
+    this.layoutViewport = {width: this.root.clientWidth, height: this.root.clientHeight};
     const progress = () => {
       $("layout-status").textContent = `${this.stage} · ${this.nodes.length} cards / ${this.snapshot.edges.length} edges · ${((performance.now() - this.started) / 1000).toFixed(1)}s`;
     };
@@ -197,6 +204,7 @@ class DependencyMap {
         if (data.error) { fail(); return; }
         this.stop(); this.layout = data.result;
         this.root.dataset.layoutMs = data.result.layoutMs.toFixed(1);
+        $("layout-status").textContent = ""; $("cancel-layout").hidden = true;
         this.draw();
         if (!this.keepView) this.fit(true);
         else this.transform();
@@ -212,7 +220,7 @@ class DependencyMap {
           this.root.dispatchEvent(new CustomEvent("ldm:layout", {detail: {layoutMs: data.result.layoutMs, readyMs: ms, nodes: this.nodes.length, edges: this.snapshot.edges.length}}));
         }));
       };
-      worker.postMessage({generation, nodes: this.nodes, edges: this.snapshot.edges.map(({id, source, target}) => ({id, source, target}))});
+      worker.postMessage({generation, viewport: this.layoutViewport, nodes: this.nodes, edges: this.snapshot.edges.map(({id, source, target}) => ({id, source, target}))});
     } catch {
       this.stop(); this.feedback("error", "The local layout worker could not start. Retry layout; no issues were omitted.");
     }
@@ -332,10 +340,16 @@ class DependencyMap {
   }
   fit(initial = false) {
     if (!this.layout) return;
-    const fitted = Math.min(1, (this.root.clientWidth - 32) / this.layout.width, (this.root.clientHeight - 32) / this.layout.height);
-    this.zoom = initial ? Math.max(.7, fitted) : fitted;
+    if (!initial && (this.layoutViewport.width !== this.root.clientWidth || this.layoutViewport.height !== this.root.clientHeight)) {
+      this.keepView = false; this.start(); return;
+    }
+    // The ResizeObserver may still hold the loading/previous viewport size.
+    // Fitting already centres the new size; do not apply that resize twice.
+    this.size = {width: this.root.clientWidth, height: this.root.clientHeight};
+    this.zoom = Math.min(1, Math.max(1, this.root.clientWidth - 32) / this.layout.width,
+      Math.max(1, this.root.clientHeight - 32) / this.layout.height);
     this.x = (this.root.clientWidth - this.layout.width * this.zoom) / 2;
-    this.y = initial && fitted < .7 ? 20 : (this.root.clientHeight - this.layout.height * this.zoom) / 2;
+    this.y = (this.root.clientHeight - this.layout.height * this.zoom) / 2;
     this.transform();
   }
   zoomAt(zoom, x = this.root.clientWidth / 2, y = this.root.clientHeight / 2) {
