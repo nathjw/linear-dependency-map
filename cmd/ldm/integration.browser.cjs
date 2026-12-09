@@ -92,8 +92,14 @@ test('assembled authenticated services render real analysis, direct details, ref
   await page.locator('#issue-i14').focus();
   assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), 0, 'Focus alone does not select');
   await page.keyboard.press('Enter');
-  assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), expected.edges.filter(e => e.target === 'i14').length);
-  assert.equal(await page.locator('.edge[data-highlight=outgoing]').count(), expected.edges.filter(e => e.source === 'i14').length);
+  assert.equal(await page.locator('.edge[data-highlight=incoming], .edge[data-highlight=outgoing]').count(), 0, 'Completed links are not active blockers');
+  assert.deepEqual(await page.locator('.card[data-relation=satisfied]').evaluateAll(cards => cards.map(c => c.dataset.issueId).sort()), ['i3', 'i5', 'i6', 'i8', 'i9']);
+  assert.equal(await page.locator('.card[data-relation=satisfied].focus-dimmed').count(), 5);
+  await page.locator('#focus-view').uncheck();
+  const ancestors = new Set(['i14', 'i3', 'i5', 'i6', 'i8', 'i9']);
+  const doneLinks = expected.edges.filter(e => ancestors.has(e.target) || e.source === 'i14');
+  assert.deepEqual(await page.locator('.edge[data-highlight=satisfied]').evaluateAll(edges => edges.map(e => e.dataset.edgeId).sort()), doneLinks.map(e => e.id).sort());
+  assert.equal(await page.locator('.focus-dimmed').count(), 0);
   assert.equal(await page.locator('#detail-title').innerText(), expected.nodes.find(n => n.id === 'i14').issue.title);
   assert.equal(await page.locator('#details').isVisible(), true);
   await page.locator('#refresh').click();

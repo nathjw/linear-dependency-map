@@ -17,6 +17,7 @@ the preview's case selector exercises each recorded selection in one file.
 
 | Fixture | Evidence |
 | --- | --- |
+| showcase (default for bare `--fixture`) | Fictional parcel tracking rollout: 27 primary issues, 3 external neighbours, 32 links, 7 milestones; branching active/completed chains, review, cancelled/duplicate, unknown state, ready work and a cycle. Select SHIP-104 and toggle Focus view; enable visibility filters for external/cancelled dependencies. |
 | reference | 26 issues / 56 blocks from supplied HTML; fixed tier positions |
 | no-milestone | All, one milestone, ORed milestones, no milestone only, milestone+unassigned; reject archived/other-team/other-project candidates |
 | shared-project | Both teams select one shared project independently; one-hop cross-team context |

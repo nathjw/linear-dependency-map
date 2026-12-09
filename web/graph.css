@@ -152,6 +152,7 @@
 /* Separate from the state stripe, context border, cycle ring and keyboard
    outline. These decorations never participate in card measurement/layout. */
 .graph .card[data-relation=incoming] { --relation:#ff9187; }
+.graph .card[data-relation=satisfied] { --relation:#adbbcc; }
 .graph .card[data-relation=outgoing] { --relation:#6ecbff; }
 .graph .card[data-relation=selected],.graph .card[data-relation=both] { --relation:#eef4fb; }
 .graph .card:where([data-relation]:not([data-relation=none])):after {
@@ -226,6 +227,11 @@
 }
 .graph .edge[data-highlight=outgoing] {
   stroke:#6ecbff;
+  stroke-width:2.5;
+  opacity:1;
+}
+.graph .edge[data-highlight=satisfied] {
+  stroke:#adbbcc;
   stroke-width:2.5;
   opacity:1;
 }
