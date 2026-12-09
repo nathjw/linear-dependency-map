@@ -297,14 +297,14 @@ func requestHTTP(h http.Handler, method, path, body string) *httptest.ResponseRe
 	return w
 }
 
-func TestFailedIdentityRetainsOnlyStaleCacheAndTimeoutUsesPriorSnapshot(t *testing.T) {
+func TestUnknownIdentityFailureRevokesFallbackAndLoadTimeoutUsesPriorSnapshot(t *testing.T) {
 	service, loader, _, selection := mapSetup(t)
 	request := contract.MapRequest{Selection: selection}
 	initial, err := service.Map(context.Background(), request)
 	if err != nil {
 		t.Fatal(err)
 	}
-	loader.identityErr = errors.New("identity unavailable")
+	loader.identityErr = errors.New("unclassified identity failure")
 	request.Refresh = true
 	if _, err := service.Map(context.Background(), request); err == nil {
 		t.Fatal("served unverified account data")

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -16,10 +17,14 @@ import (
 )
 
 var (
-	ErrRequest    = errors.New("unable to load Linear data")
-	ErrSelection  = errors.New("selection is not accessible or no longer belongs to the selected scope")
-	errPartial    = errors.New("Linear returned incomplete data")
-	errPermission = errors.New("Linear resource is not readable")
+	ErrRequest = errors.New("unable to load Linear data")
+	// ErrUnavailable marks transport/rate-limit/server outages without including
+	// upstream request or response details. Other failures do not authorize
+	// using a previously verified identity.
+	ErrUnavailable = fmt.Errorf("%w: temporarily unavailable", ErrRequest)
+	ErrSelection   = errors.New("selection is not accessible or no longer belongs to the selected scope")
+	errPartial     = errors.New("Linear returned incomplete data")
+	errPermission  = errors.New("Linear resource is not readable")
 )
 
 // Client owns one immutable credential for the lifetime of a server. Construct a
@@ -107,7 +112,7 @@ func (c *Client) query(ctx context.Context, query string, variables map[string]a
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			return ErrRequest
+			return ErrUnavailable
 		}
 		data, readErr := io.ReadAll(io.LimitReader(resp.Body, maxResponse+1))
 		resp.Body.Close()
@@ -149,7 +154,7 @@ func (c *Client) query(ctx context.Context, query string, variables map[string]a
 			// Do not retry earlier than an upstream hint. Long waits end this attempt;
 			// the user can refresh later, without tying up a local request indefinitely.
 			if delay > 5*time.Second {
-				return ErrRequest
+				return ErrUnavailable
 			}
 			timer := time.NewTimer(delay)
 			select {
@@ -159,6 +164,15 @@ func (c *Client) query(ctx context.Context, query string, variables map[string]a
 			case <-timer.C:
 			}
 			continue
+		}
+		if (!permission && rate) || (resp.StatusCode >= 500 && resp.StatusCode <= 599) {
+			return ErrUnavailable
+		}
+		if readErr != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			return ErrUnavailable
 		}
 		if resp.StatusCode != 200 || !valid {
 			return ErrRequest

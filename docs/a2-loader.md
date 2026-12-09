@@ -58,8 +58,13 @@ complete graphs are retained in memory with least-recently-used eviction; curren
 review mappings are reapplied on reads. Initial partial data is returned with
 warnings and is never cached as a success. Failed/partial refreshes return the
 prior complete graph marked stale, preserving fetchedAt and lastSuccessfulAt.
-Identity failures retain and mark cached entries stale but return an error until
-identity can be verified, avoiding fallback across an unknown account change.
+The last verified identity is bound to the fixed loader/immutable credential
+for the service lifetime. Transient identity transport, rate-limit, timeout and
+server failures return matching cached selections as stale, for both refresh
+and ordinary reads, with their original timestamps. Uncached selections still
+fail. Credential rejection, incomplete identity and account mismatches revoke
+that fallback until identity is verified again. A verified account change uses
+only the new account's cache key; a new service starts without a retained identity.
 
 Each map request has an internal generation and cancellation context. A later map
 request cancels the previous request; its old result cannot publish into cache,

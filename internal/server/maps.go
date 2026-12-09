@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/nathjw/linear-dependency-map/internal/contract"
+	"github.com/nathjw/linear-dependency-map/internal/linear"
 )
 
 // MapService is an instance-local orchestration/cache boundary. I1 supplies the
@@ -22,6 +23,8 @@ type MapService struct {
 	generation  uint64
 	cancel      context.CancelFunc
 	cache       map[string]cacheEntry
+	// Bound to this service's fixed loader, whose production credential is immutable.
+	verifiedIdentity *contract.Identity
 }
 type cacheEntry struct {
 	graph []byte
@@ -52,21 +55,16 @@ func (s *MapService) Map(parent context.Context, request contract.MapRequest) (c
 	generation := s.generation
 	s.cancel = cancel
 	s.mu.Unlock()
-	// Identity is checked even on cache hits. Cached data must never cross an
-	// account/workspace change, including injected loaders reused by tests.
-	identity, err := s.loader.Identity(ctx)
-	if err != nil {
-		s.invalidate(generation, ctx)
-		return contract.MapSnapshot{}, err
-	}
-	if !identity.Meta.Completeness.Complete() || !contract.ValidID(identity.Data.User.ID) || !contract.ValidID(identity.Data.Workspace.ID) {
-		s.invalidate(generation, ctx)
-		return contract.MapSnapshot{}, errors.New("identity is incomplete")
+	// Verify on each request, retaining the last account only for transient
+	// outages within the lifetime of this fixed loader/credential instance.
+	identity, identityErr := s.identityForMap(ctx, generation)
+	if identityErr != nil && !contract.ValidID(identity.User.ID) {
+		return contract.MapSnapshot{}, identityErr
 	}
 	keyBytes, _ := json.Marshal(struct {
 		Workspace, User contract.ID
 		Selection       contract.Selection
-	}{identity.Data.Workspace.ID, identity.Data.User.ID, selection})
+	}{identity.Workspace.ID, identity.User.ID, selection})
 	key := string(keyBytes)
 	prefs, err := s.preferences.Load(ctx)
 	if err != nil {
@@ -81,7 +79,10 @@ func (s *MapService) Map(parent context.Context, request contract.MapRequest) (c
 	s.mu.Unlock()
 	var graph contract.Graph
 	var snapshot contract.MapSnapshot
-	if found && !request.Refresh {
+	if identityErr != nil && !found {
+		return snapshot, identityErr
+	}
+	if found && (!request.Refresh || identityErr != nil) {
 		if json.Unmarshal(cached.graph, &graph) != nil {
 			return snapshot, errors.New("invalid cached graph")
 		}
@@ -93,7 +94,11 @@ func (s *MapService) Map(parent context.Context, request contract.MapRequest) (c
 		workCtx, workCancel := context.WithTimeout(ctx, 2*time.Minute)
 		defer workCancel()
 		input, loadErr := s.loader.Load(workCtx, selection)
-		if loadErr == nil && (input.Identity.User.ID != identity.Data.User.ID || input.Identity.Workspace.ID != identity.Data.Workspace.ID) {
+		if errors.Is(loadErr, linear.ErrRejected) {
+			s.invalidate(generation, ctx)
+			return contract.MapSnapshot{}, loadErr
+		}
+		if loadErr == nil && (input.Identity.User.ID != identity.User.ID || input.Identity.Workspace.ID != identity.Workspace.ID) {
 			s.invalidate(generation, ctx)
 			return contract.MapSnapshot{}, errors.New("identity changed during load")
 		}
@@ -193,16 +198,49 @@ func (s *MapService) analyze(ctx context.Context, g contract.Graph, review contr
 	return s.analyzer.Analyze(ctx, copy, review)
 }
 
-// If identity cannot be verified, retain but never serve another account's
-// data. A subsequent verified cache read must still show the failed refresh.
+// A credential rejection or identity mismatch revokes offline fallback until
+// the account is verified again. Cached data remains visibly stale.
 func (s *MapService) invalidate(generation uint64, ctx context.Context) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.generation != generation || ctx.Err() != nil {
 		return
 	}
+	s.verifiedIdentity = nil
 	for key, entry := range s.cache {
 		entry.stale = true
 		s.cache[key] = entry
 	}
+}
+
+// identityForMap may return a previously verified account alongside a transient
+// error. The caller may then read only that account's matching cached selection;
+// it must not start a fresh load. Superseded responses cannot rebind the scope.
+func (s *MapService) identityForMap(ctx context.Context, generation uint64) (contract.Identity, error) {
+	response, err := s.loader.Identity(ctx)
+	if err == nil && (!response.Meta.Completeness.Complete() || !contract.ValidID(response.Data.User.ID) || !contract.ValidID(response.Data.Workspace.ID)) {
+		err = errors.New("identity is incomplete")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if ctx.Err() != nil {
+		return contract.Identity{}, ctx.Err()
+	}
+	if s.generation != generation {
+		return contract.Identity{}, context.Canceled
+	}
+	if err == nil {
+		identity := response.Data
+		s.verifiedIdentity = &identity
+		return identity, nil
+	}
+	for key, entry := range s.cache {
+		entry.stale = true
+		s.cache[key] = entry
+	}
+	if s.verifiedIdentity != nil && (errors.Is(err, linear.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded)) {
+		return *s.verifiedIdentity, err
+	}
+	s.verifiedIdentity = nil
+	return contract.Identity{}, err
 }
