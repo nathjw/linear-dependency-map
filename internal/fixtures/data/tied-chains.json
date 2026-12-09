@@ -1,0 +1,490 @@
+{
+  "fixtureVersion": "ldm.fixture.v1",
+  "name": "tied-chains",
+  "description": "Both branches of an equal-weight diamond are highlighted, plus an isolated issue outside the maximum chains.",
+  "catalog": {
+    "identity": {
+      "user": {
+        "id": "demo-user",
+        "name": "Demo User"
+      },
+      "workspace": {
+        "id": "demo-workspace",
+        "name": "Demonstration workspace"
+      }
+    },
+    "teams": [
+      {
+        "id": "team-a",
+        "key": "OAUTH",
+        "name": "Platform (demo)"
+      },
+      {
+        "id": "team-b",
+        "key": "APP",
+        "name": "Applications (demo)"
+      }
+    ],
+    "projects": [
+      {
+        "id": "project-a",
+        "name": "OAuth foundation (demo)",
+        "teamIds": [
+          "team-a",
+          "team-b"
+        ]
+      },
+      {
+        "id": "project-other",
+        "name": "External project (demo)",
+        "teamIds": [
+          "team-b"
+        ]
+      }
+    ],
+    "milestones": [
+      {
+        "id": "m1",
+        "name": "Foundation",
+        "projectId": "project-a"
+      },
+      {
+        "id": "m2",
+        "name": "Delivery",
+        "projectId": "project-a"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "default",
+      "input": {
+        "meta": {
+          "contractVersion": "ldm.v1",
+          "source": "fixture",
+          "fetchedAt": "2026-12-09T00:00:00Z",
+          "lastSuccessfulAt": "2026-12-09T00:00:00Z",
+          "stale": false,
+          "completeness": {
+            "issues": true,
+            "relations": true,
+            "endpoints": true
+          },
+          "warnings": []
+        },
+        "identity": {
+          "user": {
+            "id": "demo-user",
+            "name": "Demo User"
+          },
+          "workspace": {
+            "id": "demo-workspace",
+            "name": "Demonstration workspace"
+          }
+        },
+        "selection": {
+          "teamId": "team-a",
+          "projectId": "project-a",
+          "milestones": {
+            "mode": "all",
+            "ids": [],
+            "includeNoMilestone": true
+          }
+        },
+        "issues": [
+          {
+            "id": "a",
+            "identifier": "OAUTH-a",
+            "title": "Demonstration issue a",
+            "url": "https://linear.app/demo/issue/OAUTH-a",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "b",
+            "identifier": "OAUTH-b",
+            "title": "Demonstration issue b",
+            "url": "https://linear.app/demo/issue/OAUTH-b",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "c",
+            "identifier": "OAUTH-c",
+            "title": "Demonstration issue c",
+            "url": "https://linear.app/demo/issue/OAUTH-c",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "d",
+            "identifier": "OAUTH-d",
+            "title": "Demonstration issue d",
+            "url": "https://linear.app/demo/issue/OAUTH-d",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          },
+          {
+            "id": "e",
+            "identifier": "OAUTH-e",
+            "title": "Demonstration issue e",
+            "url": "https://linear.app/demo/issue/OAUTH-e",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          }
+        ],
+        "relations": [
+          {
+            "id": "r-a-b",
+            "type": "blocks",
+            "issueId": "a",
+            "relatedIssueId": "b",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-a-c",
+            "type": "blocks",
+            "issueId": "a",
+            "relatedIssueId": "c",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-b-d",
+            "type": "blocks",
+            "issueId": "b",
+            "relatedIssueId": "d",
+            "observedVia": "relations"
+          },
+          {
+            "id": "r-c-d",
+            "type": "blocks",
+            "issueId": "c",
+            "relatedIssueId": "d",
+            "observedVia": "relations"
+          }
+        ],
+        "unavailable": [],
+        "review": {
+          "stateIdsByTeam": {}
+        }
+      },
+      "expected": {
+        "meta": {
+          "contractVersion": "ldm.v1",
+          "source": "fixture",
+          "fetchedAt": "2026-12-09T00:00:00Z",
+          "lastSuccessfulAt": "2026-12-09T00:00:00Z",
+          "stale": false,
+          "completeness": {
+            "issues": true,
+            "relations": true,
+            "endpoints": true
+          },
+          "warnings": []
+        },
+        "selection": {
+          "teamId": "team-a",
+          "projectId": "project-a",
+          "milestones": {
+            "mode": "all",
+            "ids": [],
+            "includeNoMilestone": true
+          }
+        },
+        "nodes": [
+          {
+            "id": "a",
+            "scope": "primary",
+            "issue": {
+              "id": "a",
+              "identifier": "OAUTH-a",
+              "title": "Demonstration issue a",
+              "url": "https://linear.app/demo/issue/OAUTH-a",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "startable"
+          },
+          {
+            "id": "b",
+            "scope": "primary",
+            "issue": {
+              "id": "b",
+              "identifier": "OAUTH-b",
+              "title": "Demonstration issue b",
+              "url": "https://linear.app/demo/issue/OAUTH-b",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "a"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "c",
+            "scope": "primary",
+            "issue": {
+              "id": "c",
+              "identifier": "OAUTH-c",
+              "title": "Demonstration issue c",
+              "url": "https://linear.app/demo/issue/OAUTH-c",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "a"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "d",
+            "scope": "primary",
+            "issue": {
+              "id": "d",
+              "identifier": "OAUTH-d",
+              "title": "Demonstration issue d",
+              "url": "https://linear.app/demo/issue/OAUTH-d",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "blocked",
+              "blockerIds": [
+                "b",
+                "c"
+              ],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "blocked"
+          },
+          {
+            "id": "e",
+            "scope": "primary",
+            "issue": {
+              "id": "e",
+              "identifier": "OAUTH-e",
+              "title": "Demonstration issue e",
+              "url": "https://linear.app/demo/issue/OAUTH-e",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "startable"
+          }
+        ],
+        "edges": [
+          {
+            "id": "a->b",
+            "source": "a",
+            "target": "b",
+            "relationIds": [
+              "r-a-b"
+            ]
+          },
+          {
+            "id": "a->c",
+            "source": "a",
+            "target": "c",
+            "relationIds": [
+              "r-a-c"
+            ]
+          },
+          {
+            "id": "b->d",
+            "source": "b",
+            "target": "d",
+            "relationIds": [
+              "r-b-d"
+            ]
+          },
+          {
+            "id": "c->d",
+            "source": "c",
+            "target": "d",
+            "relationIds": [
+              "r-c-d"
+            ]
+          }
+        ],
+        "cycles": [],
+        "longestChain": {
+          "status": "available",
+          "reason": "",
+          "length": 3,
+          "nodeIds": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "edgeIds": [
+            "a->b",
+            "a->c",
+            "b->d",
+            "c->d"
+          ]
+        },
+        "counts": {
+          "primary": 5,
+          "context": 0,
+          "unavailable": 0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": 35,
+          "y": 30
+        },
+        "b": {
+          "x": 205,
+          "y": 30
+        },
+        "c": {
+          "x": 375,
+          "y": 30
+        },
+        "d": {
+          "x": 545,
+          "y": 30
+        },
+        "e": {
+          "x": 35,
+          "y": 155
+        }
+      }
+    }
+  ]
+}

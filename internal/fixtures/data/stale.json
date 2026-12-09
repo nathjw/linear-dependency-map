@@ -1,0 +1,213 @@
+{
+  "fixtureVersion": "ldm.fixture.v1",
+  "name": "stale",
+  "description": "A failed refresh retains the last complete snapshot and its timestamps, visibly stale.",
+  "catalog": {
+    "identity": {
+      "user": {
+        "id": "demo-user",
+        "name": "Demo User"
+      },
+      "workspace": {
+        "id": "demo-workspace",
+        "name": "Demonstration workspace"
+      }
+    },
+    "teams": [
+      {
+        "id": "team-a",
+        "key": "OAUTH",
+        "name": "Platform (demo)"
+      },
+      {
+        "id": "team-b",
+        "key": "APP",
+        "name": "Applications (demo)"
+      }
+    ],
+    "projects": [
+      {
+        "id": "project-a",
+        "name": "OAuth foundation (demo)",
+        "teamIds": [
+          "team-a",
+          "team-b"
+        ]
+      },
+      {
+        "id": "project-other",
+        "name": "External project (demo)",
+        "teamIds": [
+          "team-b"
+        ]
+      }
+    ],
+    "milestones": [
+      {
+        "id": "m1",
+        "name": "Foundation",
+        "projectId": "project-a"
+      },
+      {
+        "id": "m2",
+        "name": "Delivery",
+        "projectId": "project-a"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "default",
+      "input": {
+        "meta": {
+          "contractVersion": "ldm.v1",
+          "source": "fixture",
+          "fetchedAt": "2026-12-08T23:00:00Z",
+          "lastSuccessfulAt": "2026-12-08T23:00:00Z",
+          "stale": true,
+          "completeness": {
+            "issues": true,
+            "relations": true,
+            "endpoints": true
+          },
+          "warnings": [
+            {
+              "code": "refresh_failed",
+              "message": "Refresh failed; showing the previous complete snapshot.",
+              "issueIds": []
+            }
+          ]
+        },
+        "identity": {
+          "user": {
+            "id": "demo-user",
+            "name": "Demo User"
+          },
+          "workspace": {
+            "id": "demo-workspace",
+            "name": "Demonstration workspace"
+          }
+        },
+        "selection": {
+          "teamId": "team-a",
+          "projectId": "project-a",
+          "milestones": {
+            "mode": "all",
+            "ids": [],
+            "includeNoMilestone": true
+          }
+        },
+        "issues": [
+          {
+            "id": "a",
+            "identifier": "OAUTH-a",
+            "title": "Demonstration issue a",
+            "url": "https://linear.app/demo/issue/OAUTH-a",
+            "teamId": "team-a",
+            "projectId": "project-a",
+            "milestoneId": "m1",
+            "state": {
+              "id": "state-unstarted",
+              "name": "Todo",
+              "type": "unstarted",
+              "color": "#888888"
+            },
+            "assignee": null,
+            "archived": false,
+            "updatedAt": "2026-12-09T00:00:00Z"
+          }
+        ],
+        "relations": [],
+        "unavailable": [],
+        "review": {
+          "stateIdsByTeam": {}
+        }
+      },
+      "expected": {
+        "meta": {
+          "contractVersion": "ldm.v1",
+          "source": "fixture",
+          "fetchedAt": "2026-12-08T23:00:00Z",
+          "lastSuccessfulAt": "2026-12-08T23:00:00Z",
+          "stale": true,
+          "completeness": {
+            "issues": true,
+            "relations": true,
+            "endpoints": true
+          },
+          "warnings": [
+            {
+              "code": "refresh_failed",
+              "message": "Refresh failed; showing the previous complete snapshot.",
+              "issueIds": []
+            }
+          ]
+        },
+        "selection": {
+          "teamId": "team-a",
+          "projectId": "project-a",
+          "milestones": {
+            "mode": "all",
+            "ids": [],
+            "includeNoMilestone": true
+          }
+        },
+        "nodes": [
+          {
+            "id": "a",
+            "scope": "primary",
+            "issue": {
+              "id": "a",
+              "identifier": "OAUTH-a",
+              "title": "Demonstration issue a",
+              "url": "https://linear.app/demo/issue/OAUTH-a",
+              "teamId": "team-a",
+              "projectId": "project-a",
+              "milestoneId": "m1",
+              "state": {
+                "id": "state-unstarted",
+                "name": "Todo",
+                "type": "unstarted",
+                "color": "#888888"
+              },
+              "assignee": null,
+              "archived": false,
+              "updatedAt": "2026-12-09T00:00:00Z"
+            },
+            "unavailableReason": null,
+            "contextReasons": [],
+            "readiness": {
+              "status": "clear",
+              "blockerIds": [],
+              "attentionIds": [],
+              "reasons": []
+            },
+            "displayStatus": "startable"
+          }
+        ],
+        "edges": [],
+        "cycles": [],
+        "longestChain": {
+          "status": "available",
+          "reason": "",
+          "length": 1,
+          "nodeIds": [
+            "a"
+          ],
+          "edgeIds": []
+        },
+        "counts": {
+          "primary": 1,
+          "context": 0,
+          "unavailable": 0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": 35,
+          "y": 30
+        }
+      }
+    }
+  ]
+}
