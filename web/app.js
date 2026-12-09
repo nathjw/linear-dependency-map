@@ -6,10 +6,18 @@ const $ = (id) => document.getElementById(id);
 const copy = (value) => structuredClone(value);
 const emptyMilestones = () => ({mode: "explicit", ids: [], includeNoMilestone: false});
 const allMilestones = () => ({mode: "all", ids: [], includeNoMilestone: true});
+const visibilityKey = "ldm.visibility.v1";
+function readVisibility() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(visibilityKey));
+    return {showContext: saved?.showContext === true, showCanceled: saved?.showCanceled === true};
+  } catch { return {showContext: false, showCanceled: false}; }
+}
 const state = {
   scopeCollapsed: false, projectQuery: "", teams: [], projects: [], milestones: [], teamId: "", projectId: "", milestoneSelection: emptyMilestones(),
   teamsReady: false, projectsReady: false, milestonesReady: false, selection: null,
   snapshot: null, snapshotReceivedAt: null, pinnedIssueId: null, query: "", matchingIds: [],
+  visibility: readVisibility(), visibleSnapshot: null,
   phase: "loading", pending: "startup", message: "Loading teams and saved preferences…",
   error: "", stale: false, selectorWarnings: {}, restoreNotice: "", preferenceNotice: "",
   identity: null, source: "", demo: null,
@@ -36,10 +44,36 @@ function selectedScope() {
       (m.mode !== "all" && !m.ids.length && !m.includeNoMilestone)) return null;
   return {teamId: state.teamId, projectId: state.projectId, milestones: copy(m)};
 }
+function isVisible(node) {
+  const canceled = node.displayStatus === "canceled" || node.issue?.state.type === "canceled" ||
+    node.issue?.state.name.toLocaleLowerCase() === "duplicate";
+  return (state.visibility.showContext || node.scope === "primary") && (state.visibility.showCanceled || !canceled);
+}
+let displayedSource, displayedOptions;
+function updateVisibleSnapshot() {
+  const options = JSON.stringify(state.visibility);
+  if (displayedSource === state.snapshot && displayedOptions === options) return;
+  displayedSource = state.snapshot; displayedOptions = options;
+  if (!state.snapshot) { state.visibleSnapshot = null; return; }
+  const nodes = state.snapshot.nodes.filter(isVisible), ids = new Set(nodes.map(n => n.id));
+  // Visibility changes presentation only. Retain the full dependency evidence
+  // and analysis so a hidden blocker can never make an issue look ready.
+  state.visibleSnapshot = {...state.snapshot, nodes,
+    edges: state.snapshot.edges.filter(e => ids.has(e.source) && ids.has(e.target)),
+    counts: {primary: 0, context: 0, unavailable: 0}};
+  for (const node of nodes) state.visibleSnapshot.counts[node.scope]++;
+}
+function changeVisibility(key, checked) {
+  state.visibility[key] = checked;
+  try { localStorage.setItem(visibilityKey, JSON.stringify(state.visibility)); } catch { /* Current filters still work when storage is blocked. */ }
+  emit();
+}
 function emit() {
   state.selection = selectedScope();
+  updateVisibleSnapshot();
+  if (!state.visibleSnapshot?.nodes.some(n => n.id === state.pinnedIssueId)) state.pinnedIssueId = null;
   const q = state.query.trim().toLocaleLowerCase();
-  state.matchingIds = (state.snapshot?.nodes || []).filter(n => !q ||
+  state.matchingIds = (state.visibleSnapshot?.nodes || []).filter(n => !q ||
     `${n.issue?.identifier || "Unavailable issue"} ${n.issue?.title || ""}`.toLocaleLowerCase().includes(q)).map(n => n.id);
   render();
   for (const listener of listeners) listener(copy(state));
@@ -261,22 +295,23 @@ async function loadMap(refresh = true) {
 }
 
 function selectIssue(id, {focusDetails = true} = {}) {
-  if (!state.snapshot?.nodes.some(n => n.id === id)) return false;
+  if (!state.visibleSnapshot?.nodes.some(n => n.id === id)) return false;
   if (!$("details").contains(document.activeElement)) returnFocus = document.activeElement;
+  $("issue-details").open = true;
   state.pinnedIssueId = id; emit();
   if (focusDetails) $("detail-title").focus({preventScroll: true});
   return true;
 }
-function clearPinnedIssue() {
+function clearPinnedIssue({restoreFocus = true} = {}) {
   if (!state.pinnedIssueId) return;
   const id = state.pinnedIssueId; state.pinnedIssueId = null; emit();
   const card = document.getElementById(`issue-${id}`);
-  (returnFocus?.isConnected ? returnFocus : card || $("search")).focus();
+  if (restoreFocus) (returnFocus?.isConnected ? returnFocus : card || $("search")).focus({preventScroll: true});
 }
 function setSearch(query) { state.query = String(query); emit(); }
 
 // C2 consumes copies of this state and owns #map through its renderer. No host
-// callbacks, credentials, framework or browser persistence are involved.
+// callbacks, credentials or framework are involved.
 window.ldm = Object.freeze({
   getState: () => copy(state),
   subscribe(listener) { listeners.add(listener); listener(copy(state)); return () => listeners.delete(listener); },
@@ -346,6 +381,7 @@ function scopePrompt() {
   if (!state.selection) return "Choose one or more milestones, All (*), or No milestone to load issues.";
   if (selectionKey(state.selection) !== selectionKey(state.snapshot?.selection)) return "Selection changed. Load issues to apply.";
   if (state.snapshot?.nodes.length === 0) return "No issues match this scope.";
+  if (state.snapshot && !state.visibleSnapshot?.nodes.length) return "No issues match the visibility filters. Enable the show options to include hidden issues.";
   return "";
 }
 function readableTime(value) {
@@ -373,6 +409,8 @@ function render() {
   $("cancel").hidden = state.phase !== "loading";
   $("retry").hidden = !retry || !["error", "cancelled"].includes(state.phase);
   $("search").disabled = !state.snapshot; $("search").value = state.query;
+  $("show-context").checked = state.visibility.showContext;
+  $("show-canceled").checked = state.visibility.showCanceled;
   $("map").setAttribute("aria-busy", String(state.phase === "loading"));
   $("status").textContent = state.error || state.message || scopePrompt();
   $("status").className = state.error ? "notice" : "";
@@ -382,14 +420,18 @@ function render() {
   if (state.stale && !meta?.stale) warnings.push("Stale data — refresh did not finish; showing the previous snapshot for this scope.");
   if (state.snapshot?.longestChain.status === "disabled") warnings.push(`Longest dependency chain unavailable: ${state.snapshot.longestChain.reason}.`);
   $("warnings").replaceChildren(...[...new Set(warnings)].map(message => textElement("p", message)));
-  const counts = state.snapshot?.counts;
-  $("summary").textContent = counts ? `${counts.primary} selected · ${counts.context} context · ${counts.unavailable} unavailable` : "";
-  $("search-summary").textContent = state.query && state.snapshot ? `${state.matchingIds.length} search matches (including context)` : "";
-  const milestoneIds = new Set((state.snapshot?.nodes || []).filter(n => n.issue).map(n => n.issue.milestoneId));
-  $("milestone-legend").replaceChildren(...[...state.milestones.filter(m => milestoneIds.has(m.id)), ...(milestoneIds.has(null) ? [{id: null, name: "No milestone"}] : [])].map(m => {
+  const counts = state.visibleSnapshot?.counts;
+  const hiddenCount = (state.snapshot?.nodes.length || 0) - (state.visibleSnapshot?.nodes.length || 0);
+  $("summary").textContent = counts ? `${counts.primary} selected · ${counts.context} context · ${counts.unavailable} unavailable shown${hiddenCount ? ` · ${hiddenCount} hidden` : ""}` : "";
+  $("search-summary").textContent = state.query && state.snapshot ? `${state.matchingIds.length} search matches in visible issues` : "";
+  const milestoneIds = new Set((state.visibleSnapshot?.nodes || []).filter(n => n.issue).map(n => n.issue.milestoneId));
+  const milestones = state.milestones.filter(m => milestoneIds.has(m.id));
+  const knownIds = new Set(milestones.map(m => m.id));
+  for (const id of milestoneIds) if (!knownIds.has(id)) milestones.push({id, name: id === null ? "No milestone" : `Name unavailable (${id})`});
+  $("milestone-legend").replaceChildren(...milestones.map(m => {
     const item = textElement("span", m.name); item.style.setProperty("--fill", milestoneColour(m.id)); return item;
   }));
-  renderMap($("map"), state, selectIssue, scopePrompt());
+  renderMap($("map"), {...state, snapshot: state.visibleSnapshot}, selectIssue, scopePrompt());
   renderDetails();
 }
 function safeLinearURL(value) {
@@ -403,15 +445,15 @@ const reasonLabels = {incomplete_data: "Dependency evidence is incomplete", unkn
 let detailSnapshot, detailId, detailStale;
 function renderDetails() {
   const node = state.snapshot?.nodes.find(n => n.id === state.pinnedIssueId);
-  if (detailId !== (node?.id ?? null)) $("details").scrollTop = 0;
+  if (node && detailId !== node.id) $("details").scrollTop = 0;
   if (!node) {
     detailId = null;
     const heading = textElement("h2", "Issue details"); heading.id = "detail-title"; heading.tabIndex = -1;
     $("detail-content").replaceChildren(heading, textElement("p", "Select an issue on the map to see its details and dependencies.", "hint"));
     return;
   }
-  if (detailSnapshot === state.snapshot && detailId === node.id && detailStale === state.stale) return;
-  detailSnapshot = state.snapshot; detailId = node.id; detailStale = state.stale;
+  if (detailSnapshot === state.visibleSnapshot && detailId === node.id && detailStale === state.stale) return;
+  detailSnapshot = state.visibleSnapshot; detailId = node.id; detailStale = state.stale;
   const focused = $("detail-content").contains(document.activeElement);
   const issue = node.issue, content = $("detail-content");
   const heading = textElement("h2", issue?.title || "Unavailable issue");
@@ -450,7 +492,9 @@ function renderDetails() {
       button.append(textElement("strong", neighbor?.issue?.identifier || "Unavailable issue"),
         textElement("span", neighbor?.issue?.title || "Known endpoint cannot be read"),
         textElement("small", `${neighbor?.issue?.state.name || "Status unknown"} · ${neighbor?.scope || "unavailable"}`));
-      button.disabled = !neighbor; button.addEventListener("click", () => selectIssue(id)); li.append(button); list.append(li);
+      button.disabled = !neighbor || !isVisible(neighbor);
+      if (neighbor && !isVisible(neighbor)) button.append(textElement("small", "Hidden by visibility filters"));
+      button.addEventListener("click", () => selectIssue(id)); li.append(button); list.append(li);
     }
     content.append(list);
   }
@@ -465,6 +509,11 @@ $("scope-toggle").addEventListener("click", () => { state.scopeCollapsed = !stat
 $("load").addEventListener("click", () => void loadMap(false));
 $("milestone-options").addEventListener("change", e => changeMilestone(e.target.dataset.kind, e.target.dataset.id, e.target.checked));
 $("search").addEventListener("input", e => setSearch(e.target.value));
+$("show-context").addEventListener("change", e => changeVisibility("showContext", e.target.checked));
+$("show-canceled").addEventListener("change", e => changeVisibility("showCanceled", e.target.checked));
+$("issue-details").addEventListener("toggle", () => {
+  if (!$("issue-details").open) clearPinnedIssue({restoreFocus: false});
+});
 $("refresh").addEventListener("click", () => void loadMap(true));
 $("cancel").addEventListener("click", cancel);
 $("retry").addEventListener("click", () => void retry?.());

@@ -120,14 +120,25 @@ Completed, cancelled and isolated issues stay in scope; archived primary issues
 do not. Direct incoming/outgoing neighbours outside the scope are labelled
 **context**, including archived neighbours when accessible. They do not count
 toward selection totals and are not expanded recursively. Known unreadable
-endpoints appear as unavailable; completely undisclosed resources cannot be
+endpoints are labelled unavailable; completely undisclosed resources cannot be
 inferred. Completeness is always relative to your API visibility.
+
+External context (including unavailable endpoints) and cancelled/duplicate issues
+are hidden by default. Use **Show external context** and **Show cancelled and
+duplicate** above the map to display them. These two choices are remembered in
+this browser for the local server address, including its port. Search and the
+milestone key include only displayed issues. Hiding issues does not change
+readiness or dependency analysis; hidden prerequisites still appear in details,
+labelled as hidden, so blockers are not mistaken for missing dependencies.
 
 Arrows mean **blocker → blocked issue**. Hover or focus a card for direct red
 incoming blockers and blue outgoing unblocks; click/Enter selects an issue in
-the permanent detail panel. Selecting a card keeps the map position, zoom and
+the right sidebar. Selecting a card keeps the map position, zoom and
 other cards unchanged. Borders identify milestones; status dots identify issue
-status. **Map key** explains colours and includes the fetch timestamp.
+status. The sidebar has three collapsible sections: **Selected issue details**,
+**Status colours** (including the fetch timestamp), and **Milestones** (only those
+shown on the map). Collapsing issue details also clears the selected card;
+selecting a card opens its details again.
 Escape clears the pinned selection. Search matches identifier/title; pan, zoom
 and Fit navigate the map. Actual Linear status names remain visible. A completed
 blocker clears its edge; cancelled, unknown or unreadable blockers require
@@ -145,7 +156,7 @@ loads only those not yet cached, and removing or restoring cached milestones
 needs no server request. Cycles, readiness and longest chains are recalculated
 for the selected scope. **Refresh** discards that cache and fetches the current
 selection again. Changing team/project or reloading the page clears the client
-cache. Check the fetch timestamp in **Map key** and visible warnings: a failed refresh may retain a **stale** snapshot with its original
+cache. Check the fetch timestamp in **Status colours** and visible warnings: a failed refresh may retain a **stale** snapshot with its original
 time; **partial** means detected missing data, even if some cards look complete.
 Retry Refresh after restoring connectivity/access. Initial failures have no old
 map to show; authentication rejection requires credential repair. There is no
