@@ -25,3 +25,22 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: web/tests
       - run: node --test web/tests/browser.test.cjs cmd/ldm/integration.browser.cjs
+  windows-build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+        working-directory: source with spaces
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: source with spaces
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: source with spaces/.go-version
+          cache: false
+      - run: .\scripts\test-build.ps1
