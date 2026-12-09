@@ -1,7 +1,55 @@
-# Third-party Go dependency notices
+# Third-party dependency provenance and notices
 
-Versions are pinned in go.mod/go.sum. The following license texts are retained
-for dependencies linked into platform builds.
+The local Linux package includes this file, the Go licence records in
+`docs/licenses`, and Dagre/Graphlib's original notices under `web/vendor`.
+These are companion documentation; the executable needs no runtime asset files.
+All entries were checked against the pinned inputs on 9 December 2026.
+
+## Provenance
+
+Go module content is identified by the exact version and `h1:` digest in the
+packaged `go.mod`/`go.sum`. The build uses Go module downloads and `go mod verify`,
+never a floating branch. These modules provide the runtime dependency closure
+across platform implementations; shellescape and wincred are not linked in the
+Linux binary. `BUILDINFO.txt` records the actual linked module versions/digests.
+
+| Module | Pinned version | Licence | Upstream |
+| --- | --- | --- | --- |
+| github.com/zalando/go-keyring | v0.2.6 | MIT | https://github.com/zalando/go-keyring/tree/v0.2.6 |
+| github.com/gofrs/flock | v0.13.0 | BSD-3-Clause | https://github.com/gofrs/flock/tree/v0.13.0 |
+| github.com/godbus/dbus/v5 | v5.1.0 | BSD-2-Clause | https://github.com/godbus/dbus/tree/v5.1.0 |
+| golang.org/x/term | v0.48.0 | BSD-3-Clause | https://go.googlesource.com/term/+/refs/tags/v0.48.0 |
+| golang.org/x/sys | v0.50.0 | BSD-3-Clause | https://go.googlesource.com/sys/+/refs/tags/v0.50.0 |
+| al.essio.dev/pkg/shellescape | v1.5.1 | MIT | https://github.com/alessio/shellescape/tree/v1.5.1 |
+| github.com/danieljoos/wincred | v1.2.2 | MIT | https://github.com/danieljoos/wincred/tree/v1.2.2 |
+
+Licence texts below come from those versions' module archives. `go.sum` also
+retains upstream development/test dependencies (testify, go-spew, go-difflib,
+objx, shlex and yaml.v3); their presence in the checksum file does not mean they
+are linked into `ldm`. Browser testing uses Playwright 1.65.1 and its pinned
+transitive packages in `web/tests/package-lock.json`, strictly for development.
+Node, Playwright, Chromium and their installations are not distributed here.
+
+The **Go 1.27.1** runtime/standard library use the
+[Go licence](licenses/go-LICENSE), retained from
+[the exact Go tag](https://github.com/golang/go/blob/go1.27.1/LICENSE).
+The Go distribution's vendored `golang.org/x/{crypto,net,sys,text}` share the
+retained [licence](licenses/go-vendor-LICENSE) and
+[patent grant](licenses/go-vendor-PATENTS); these were copied from the tested
+toolchain's `src/vendor` (all four copies have identical hashes). Their source
+versions are part of the pinned Go distribution, not this application's module
+resolution. No alternate BoringCrypto build is enabled.
+
+**Dagre 1.1.8**, including **Graphlib 2.2.4**, is the unmodified MIT-licensed
+browser bundle. [Asset provenance](../web/vendor/README.md) records its npm
+tarball URL/integrity, source commit and SHA-256. The build verifies that digest;
+no npm operation or network fetch is involved in building these assets.
+Original [Dagre](../web/vendor/dagre-LICENSE) and
+[Graphlib](../web/vendor/graphlib-LICENSE) licence files are both embedded and
+included in the package. First-party UI code uses system fonts and no external
+font/image service.
+
+## Go module licence texts
 
 ## github.com/zalando/go-keyring v0.2.6
 

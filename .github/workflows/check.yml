@@ -17,7 +17,8 @@ jobs:
       - run: test -z "$(gofmt -l cmd internal web/embed.go)"
       - run: go vet ./...
       - run: go test -race ./...
-      - run: go build -trimpath -o bin/ldm ./cmd/ldm
+      - run: bash scripts/build.sh
+      - run: python3 scripts/verify-package.py bin/ldm
       - run: go test -c -o bin/ldm-integration.test ./cmd/ldm
       - run: node --check web/app.js
       - run: npm ci --prefix web/tests
