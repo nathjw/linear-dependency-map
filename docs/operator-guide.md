@@ -66,6 +66,41 @@ Browser-launch failure leaves the server running. Ctrl-C or SIGTERM cancels
 in-flight work and closes the listener (up to five seconds to drain requests).
 Closing the browser tab alone does not stop the server.
 
+## Help and shell completion
+
+Run `ldm` or `ldm --help` for a quick start and command list. Each command has
+focused help, defaults and examples: `ldm serve --help`, `ldm auth set --help`,
+and `ldm help auth clear`. Running `ldm auth` shows credential guidance.
+`-h` is shorthand for `--help`; `-p` is shorthand for `serve --port`.
+Unknown commands suggest nearby command names, and invalid options point to the
+relevant help. Errors omit supplied arguments so an accidentally pasted key
+is not echoed.
+
+Generate shell completion with `ldm completion bash`, `zsh`, `fish` or
+`powershell`. Completion covers commands, options and embedded fixture names;
+it does not access your credentials or contact Linear.
+
+For the current shell session:
+
+```sh
+# Bash (requires bash-completion)
+source <(ldm completion bash)
+
+# Zsh
+autoload -U compinit; compinit
+source <(ldm completion zsh)
+
+# Fish
+ldm completion fish | source
+```
+
+```powershell
+ldm completion powershell | Out-String | Invoke-Expression
+```
+
+Use `ldm completion <shell> --help` for persistent setup instructions.
+Then try `ldm serve --fixture <Tab>` to explore the available demonstration data.
+
 ## Read the map
 
 Choose **Team → Project → Milestones**. Primary issues must match the team
