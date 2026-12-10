@@ -1,77 +1,41 @@
 # Linear dependency map
 
-One local Go executable for a read-only Linear dependency map. HTML, CSS,
-plain JavaScript and pinned Dagre are embedded. No database, container service,
-CDN or frontend runtime is needed to run it.
+<p>
+  <a href="docs/screenshots/map-overview.png"><img src="docs/screenshots/map-overview.png" width="32%" alt="Full dependency map" /></a>
+  <a href="docs/screenshots/focus-view.png"><img src="docs/screenshots/focus-view.png" width="32%" alt="Focus view highlighting prerequisites and dependents" /></a>
+  <a href="docs/screenshots/issue-details.png"><img src="docs/screenshots/issue-details.png" width="32%" alt="Selected issue and its dependencies in the full map" /></a>
+</p>
 
-## Build and start
+A local, read-only app that turns your Linear issues into an interactive dependency
+map. See what blocks each issue, trace dependencies, and spot cycles. It runs as
+one Go executable and opens in your browser.
 
-Target: **Linux amd64 desktop**, Go **1.27.1** for the Linux build. Live use requires a
-user-session Secret Service login keyring and a Linear personal key with Read
-permission. Other platforms have not been validated.
+## Run
+
+Install **Go 1.27.1 or a newer 1.27 patch release**, then run these commands from
+the source checkout. For live data, use a Linear personal API key with **Read**
+permission; `auth set` prompts for it. Linux also needs an unlocked desktop keyring.
+
+**Linux**
 
 ```sh
 bash scripts/build.sh
-./bin/ldm auth set             # Enter the key only at the hidden terminal prompt
-./bin/ldm serve                # Opens http://127.0.0.1:8787
+./bin/ldm auth set
+./bin/ldm serve
 ```
 
-The build also produces `bin/ldm-linux-amd64.tar.gz` with guides, licences and
-checksums. Windows users can build with PowerShell 5.1 or newer and Go 1.27.1
-or a newer 1.27 patch release:
+**Windows (PowerShell 5.1+)**
 
 ```powershell
 .\scripts\build.ps1
-.\bin\ldm.exe serve --fixture --no-open
+.\bin\ldm.exe auth set
+.\bin\ldm.exe serve
 ```
 
-This produces `bin/ldm.exe` and `bin/ldm-windows-amd64.zip`. See the
-[Windows build instructions](docs/build.md#windows) for prerequisites and
-validation limits. To try embedded demonstration data on Linux without a key:
+To try the demo without an API key, skip `auth set` and add `--fixture`
+to the `serve` command. The app opens at **http://127.0.0.1:8787**; press **Ctrl-C**
+in the terminal to stop it.
 
-```sh
-./bin/ldm serve --fixture --no-open
-```
-
-Bare `--fixture` loads the fictional parcel tracking showcase, with branching
-dependencies and mixed workflow states. Select **SHIP-104** and toggle **Focus
-view** to compare active blockers with completed prerequisites. Use
-`--fixture NAME` (for example `--fixture reference`) for another sample.
-
-The CLI uses [Cobra](https://github.com/spf13/cobra), with help and examples for
-every command:
-
-```sh
-ldm --help
-ldm serve --help
-ldm help auth set
-ldm completion bash --help    # Setup instructions for your shell
-```
-
-Tab completion supports Bash, Zsh, Fish and PowerShell, including fixture names.
-See [shell completion setup](docs/operator-guide.md#help-and-shell-completion).
-
-Use `--port 8788` (or `-p 8788`) for another fixed port or `--port 0` for a free one. The
-listener binds only IPv4 `127.0.0.1`. Ctrl-C/SIGTERM shuts it down.
-Restart after `ldm auth set` or `ldm auth clear`; clear removes local credentials,
-not the key in Linear. Credentials are AES-256-GCM encrypted in
-`~/.ldm/credentials.enc`, with the encryption key in the OS keyring.
-
-Choose Team → Project → Milestones, then **Load issues**. Type to filter the
-project list; projects are grouped by status. Team and project both filter primary issues;
-All (*) includes no-milestone issues. Arrows mean blocker → blocked issue.
-Direct external neighbours are context. Stale/partial warnings remain visible.
-Sidebar sections and visibility filters remember their state across browser reloads.
-
-- [Operator guide: install, key setup, use, replacement and recovery](docs/operator-guide.md)
-- [Reproducible build and development checks](docs/build.md)
-- [Dependency provenance and licences](docs/third-party-notices.md)
-- [I2 packaging evidence and limits](docs/i2-packaging.md)
-- [I1 integration evidence and remaining live check](docs/i1-integration.md)
-- [Frozen contracts](docs/contract.md), [fixtures](docs/fixtures.md), [ownership](docs/handoff.md)
-
-I1 passed synthetic end-to-end checks and a real Linux keyring smoke test.
-**Authenticated live Linear validation remains pending**; see the I1 checklist.
-Demonstration mode never accesses credentials/preferences and is never an
-automatic fallback from live mode. OAuth, environment-variable credentials,
-browser credential entry, exports and background sync are outside this slice.
+[Setup and usage](docs/operator-guide.md) ·
+[Build details and platform support](docs/build.md) ·
+[Licences](docs/third-party-notices.md)

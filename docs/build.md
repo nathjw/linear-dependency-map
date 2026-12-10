@@ -2,17 +2,18 @@
 
 ## Linux
 
-Build on Linux with **Go 1.27.1** on PATH, Bash, GNU coreutils/findutils, GNU tar
-and gzip. The exact Go version is pinned in `.go-version` and `go.mod`; the build
-script refuses other versions rather than downloading another toolchain.
-Install 1.27.1 from a trusted distribution or the
+Build on Linux with **Go 1.27.1 or a newer 1.27 patch release** on PATH, Bash,
+GNU coreutils/findutils, GNU tar and gzip. The version in `.go-version` is the
+minimum patch release, matching the Windows build. Older versions, prereleases
+and different major/minor versions are rejected; the script does not download
+or select another Go toolchain.
+Install a supported version from a trusted distribution or the
 [official version archive](https://go.dev/dl/#go1.27.1), following the
 [Linux installation instructions](https://go.dev/doc/install). Put that
 installation's `bin` directory on PATH and verify `go version` first.
-Go's `go` directive alone is a minimum, not an exact-version lock.
 
 ```sh
-go version                            # go1.27.1 linux/amd64
+go version                            # e.g. go1.27.4 linux/amd64
 bash scripts/build.sh
 python3 scripts/verify-package.py bin/ldm
 ```
@@ -20,6 +21,13 @@ python3 scripts/verify-package.py bin/ldm
 Outputs are `bin/ldm` and `bin/ldm-linux-amd64.tar.gz`. Python 3 is used only for
 the optional package check. The binary needs no Go, Python, Node or build tree
 at runtime. See [operator setup](operator-guide.md).
+
+`BUILDINFO.txt` records the Go version actually used. To require the exact
+version in `.go-version` for reproducible builds, use:
+
+```sh
+bash scripts/build.sh --exact-toolchain
+```
 
 The script downloads the versions in `go.mod`/`go.sum`, runs `go mod verify`,
 checks that the module lock inputs did not change, and verifies the pinned Dagre
@@ -116,8 +124,9 @@ reproducible builds, use:
 .\scripts\build.ps1 -ExactToolchain
 ```
 
-The Linux script still requires the exact pinned version. Builds made with
-different Go patch releases are not expected to produce identical binaries.
+The Linux script has the same policy, with `--exact-toolchain` for exact-version
+builds. Builds made with different Go patch releases are not expected to produce
+identical binaries.
 
 Outputs are `bin/ldm.exe` and `bin/ldm-windows-amd64.zip`. The ZIP contains a
 `ldm-windows-amd64` directory with the executable, guides, licences, module
