@@ -12,7 +12,7 @@ Other distributions, architectures, macOS and Windows have not been validated.
 Live use needs HTTPS access to `api.linear.app`, the system CA certificates, a
 browser, and an unlocked user-session D-Bus Secret Service login keyring. Local
 storage must support file locks, atomic rename and fsync. `xdg-open` is optional
-when using `--no-open`. See [build instructions](build.md) for Go 1.27.1 setup.
+when using `--no-open`. See [build instructions](build.md) for supported Go versions.
 
 From the source checkout:
 

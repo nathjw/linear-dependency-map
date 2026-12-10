@@ -5,13 +5,29 @@ export LC_ALL=C TZ=UTC
 umask 022
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
+exact_toolchain=false
+for arg in "$@"; do
+  case "$arg" in
+    --exact-toolchain) exact_toolchain=true ;;
+    *) printf 'Usage: bash scripts/build.sh [--exact-toolchain]\n' >&2; exit 2 ;;
+  esac
+done
+
 # Ignore user/workspace build flags and automatic toolchain selection.
 export GOENV=off GOWORK=off GOTOOLCHAIN=local GOFLAGS= GOEXPERIMENT= GOFIPS140=off
 export GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0
 expected="go$(cat .go-version)"
 actual=$(go env GOVERSION)
-if [[ "$actual" != "$expected" ]]; then
+if [[ "$exact_toolchain" == true && "$actual" != "$expected" ]]; then
   printf 'Build requires %s on PATH; found %s. See docs/build.md.\n' "$expected" "$actual" >&2
+  exit 1
+fi
+IFS=. read -r minimum_major minimum_minor minimum_patch <<< "${expected#go}"
+if [[ ! "$actual" =~ ^go([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] ||
+   [[ "${BASH_REMATCH[1]}" != "$minimum_major" || "${BASH_REMATCH[2]}" != "$minimum_minor" ]] ||
+   (( 10#${BASH_REMATCH[3]} < 10#$minimum_patch )); then
+  printf 'Build requires %s or a newer patch in Go %s.%s on PATH; found %s. See docs/build.md.\n' \
+    "$expected" "$minimum_major" "$minimum_minor" "$actual" >&2
   exit 1
 fi
 
