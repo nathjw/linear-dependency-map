@@ -410,12 +410,13 @@ class DependencyMap {
       // A cycle can return to the selection. Keep its direct outgoing links
       // blue, with the existing incoming treatment for a selected self-loop.
       const incoming = chainEdges.has(edge.id) && (!outgoing || edge.target === active);
+      const related = incoming || outgoing;
       const done = this.completed?.has(edge.source);
-      const kind = (incoming || outgoing) && done ? (focusing ? "muted" : "satisfied") :
+      const kind = related && done ? "satisfied" :
         incoming ? "incoming" : outgoing ? "outgoing" : this.cycleEdges.has(edge.id) ? "cycle" : "muted";
       path.dataset.highlight = kind;
       path.setAttribute("marker-end", `url(#arrow-${kind})`);
-      path.classList.toggle("focus-dimmed", focusing && (done || (!incoming && !outgoing)));
+      path.classList.toggle("focus-dimmed", focusing && !related);
     }
     const matches = new Set(this.state.matchingIds), searching = Boolean(this.state.query.trim());
     for (const [id, card] of this.cards) {
