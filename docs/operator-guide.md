@@ -134,9 +134,10 @@ labelled as hidden, so blockers are not mistaken for missing dependencies.
 Arrows mean **prerequisite → dependent**. Click/Enter selects an issue in
 the right sidebar and highlights its unfinished upstream prerequisites in red,
 including prerequisites of prerequisites. Direct dependents stay blue.
-**Focus view** fades unrelated issues and completed prerequisites. With focus off,
-completed links in the selected chain become bold, neutral dashed lines. Selecting
-a card keeps the map position, zoom and other cards unchanged. An 8px left stripe
+**Focus view** fades unrelated issues and completed prerequisite cards. Bold
+dashed arrows mark completed links in the upstream chain. If you select a
+completed issue, the same arrows point to its direct dependents.
+Selecting a card keeps the map position, zoom and other cards unchanged. An 8px left stripe
 summarises issue state; the **Workflow**
 and **Dependencies** fields show the raw workflow name and dependency evidence
 independently. Blue active/review cards can still have amber **Blocked · N** locks.

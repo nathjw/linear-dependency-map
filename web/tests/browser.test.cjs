@@ -359,6 +359,11 @@ test('automatic reference layout preserves arrows, text and selected relationshi
   const checkHighlights = async () => {
     assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), 0, 'Completed prerequisites are satisfied');
     assert.equal(await page.locator('.edge[data-highlight=outgoing]').count(), 0, 'Selected completed issue has satisfied outgoing links');
+    const visibleLinks = await page.locator('.edge[data-source=i14]').evaluateAll(edges => edges
+      .filter(e => e.dataset.highlight === 'satisfied' && getComputedStyle(e).opacity === '1')
+      .map(e => e.dataset.edgeId).sort());
+    assert.deepEqual(visibleLinks, outgoing.map(e => e.id).sort(), 'Every direct dependent stays visibly connected to the completed selection');
+    assert.equal(await page.locator('.edge[data-source=i3][data-target=i16]').evaluate(el => getComputedStyle(el).opacity), '0.14', 'Unrelated completed links stay dimmed');
     assert.equal(await page.locator('.card:not(.focus-dimmed)').count(), neighbours.size);
   };
   assert.equal(await page.locator('.edge[data-highlight=incoming]').count(), 0, 'Focus alone does not select');
@@ -1366,8 +1371,8 @@ test('showcase traces every upstream branch and distinguishes completed links in
     }
     for (const id of blockers) assert.deepEqual(await style(edge(id)), {stroke: 'rgb(255, 145, 135)', width: '2.5px', dash: 'none', opacity: '1'});
     for (const id of satisfied) {
-      assert.deepEqual(await style(edge(id)), {stroke: focus ? 'rgb(110, 118, 129)' : 'rgb(173, 187, 204)', width: focus ? '1.5px' : '2.5px', dash: '5px, 5px', opacity: focus ? '0.14' : '1'});
-      assert.equal(await edge(id).getAttribute('marker-end'), `url(#arrow-${focus ? 'muted' : 'satisfied'})`);
+      assert.deepEqual(await style(edge(id)), {stroke: 'rgb(173, 187, 204)', width: '2.5px', dash: '5px, 5px', opacity: '1'});
+      assert.equal(await edge(id).getAttribute('marker-end'), 'url(#arrow-satisfied)');
     }
     assert.equal(await page.locator('#issue-ship-10').getAttribute('data-relation'), 'none', 'A sibling of the selected node is not upstream');
     assert.equal(await page.locator('#issue-ship-22').getAttribute('data-relation'), 'none', 'Indirect dependents stay unrelated');
